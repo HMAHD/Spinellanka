@@ -71,9 +71,15 @@ const setupSiteNavigation = () => {
     menu.removeAttribute("popover");
 
     const brand = inner.querySelector(".brand");
+    const bookingAction = inner.querySelector(".header-booking-action");
     const availableForMenu =
       brand instanceof HTMLElement
-        ? inner.clientWidth - brand.getBoundingClientRect().width - 24
+        ? inner.clientWidth -
+          brand.getBoundingClientRect().width -
+          (bookingAction instanceof HTMLElement
+            ? bookingAction.getBoundingClientRect().width
+            : 0) -
+          48
         : inner.clientWidth;
     const fitsInline =
       inner.scrollWidth <= inner.clientWidth &&
@@ -218,6 +224,64 @@ const setupSiteNavigation = () => {
   syncLayout(true);
 };
 
+const setupHomeServiceHub = () => {
+  const hub = document.querySelector("[data-service-hub]");
+  if (!(hub instanceof HTMLElement)) return;
+  const tabs = [...hub.querySelectorAll('[role="tab"]')];
+  const panels = [...hub.querySelectorAll("[data-hub-panel]")];
+  if (!tabs.length || !panels.length) return;
+
+  const selectTab = (tab, focus = false) => {
+    tabs.forEach((item) => {
+      const selected = item === tab;
+      item.setAttribute("aria-selected", String(selected));
+      item.tabIndex = selected ? 0 : -1;
+    });
+    panels.forEach((panel) => {
+      panel.hidden = panel.id !== tab.getAttribute("aria-controls");
+    });
+    if (focus) tab.focus();
+  };
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      const nextIndex =
+        event.key === "ArrowRight"
+          ? (index + 1) % tabs.length
+          : event.key === "ArrowLeft"
+            ? (index + tabs.length - 1) % tabs.length
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? tabs.length - 1
+                : -1;
+      if (nextIndex < 0) return;
+      event.preventDefault();
+      selectTab(tabs[nextIndex], true);
+    });
+  });
+  selectTab(tabs[0]);
+};
+
+const setupColomboClock = () => {
+  const clock = document.querySelector("[data-colombo-clock]");
+  if (!(clock instanceof HTMLTimeElement)) return;
+  const format = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Colombo",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const update = () => {
+    const now = new Date();
+    clock.textContent = `${format.format(now)} · UTC+05:30`;
+    clock.dateTime = now.toISOString();
+  };
+  update();
+  window.setInterval(update, 60_000);
+};
+
 const revealSections = () => {
   if (
     !("IntersectionObserver" in window) ||
@@ -360,3 +424,5 @@ loadPopoverFallback()
   });
 revealSections();
 setupConsentAwareAnalytics();
+setupHomeServiceHub();
+setupColomboClock();

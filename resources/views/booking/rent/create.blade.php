@@ -58,7 +58,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="pickup_date">Pickup Date <span class="required">*</span></label>
-                <input type="date" id="pickup_date" name="pickup_date" value="{{ old('pickup_date', $criteria?->pickupDateTime?->format('Y-m-d') ?? now('Asia/Colombo')->addDays(2)->format('Y-m-d')) }}" min="{{ now('Asia/Colombo')->format('Y-m-d') }}" required class="form-input @error('pickup_date') is-invalid @enderror">
+                <input type="date" id="pickup_date" name="pickup_date" value="{{ old('pickup_date', $homeDraft['pickup_date'] ?? $criteria?->pickupDateTime?->format('Y-m-d') ?? now('Asia/Colombo')->addDays(2)->format('Y-m-d')) }}" min="{{ now('Asia/Colombo')->format('Y-m-d') }}" required class="form-input @error('pickup_date') is-invalid @enderror">
                 @error('pickup_date') <span class="form-error">{{ $message }}</span> @enderror
               </div>
 
@@ -100,7 +100,7 @@
 
             <div class="form-group">
               <label for="pickup_location_text">Pickup Location Specific Address <span class="required">*</span></label>
-              <input type="text" id="pickup_location_text" name="pickup_location_text" value="{{ old('pickup_location_text', $criteria?->pickupLocationText ?? 'Spinellanka Head Office, Colombo 03') }}" required class="form-input @error('pickup_location_text') is-invalid @enderror">
+              <input type="text" id="pickup_location_text" name="pickup_location_text" value="{{ old('pickup_location_text', $homeDraft['pickup_location_text'] ?? $criteria?->pickupLocationText ?? 'Spinellanka Head Office, Colombo 03') }}" required class="form-input @error('pickup_location_text') is-invalid @enderror">
               @error('pickup_location_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
 
@@ -250,7 +250,6 @@
       </aside>
     </div>
   </div>
-  @include('partials.footer')
 </main>
 
 <script>

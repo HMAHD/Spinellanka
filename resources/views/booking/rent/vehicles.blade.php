@@ -104,11 +104,11 @@
                     <span class="feature-val">{{ $v->luggage_capacity }} Bags</span>
                   </div>
                   <div class="feature-item">
-                    <span class="feature-icon">⚙️</span>
+
                     <span class="feature-val">{{ ucfirst($v->transmission->value) }}</span>
                   </div>
                   <div class="feature-item">
-                    <span class="feature-icon">❄️</span>
+
                     <span class="feature-val">{{ $v->has_ac ? 'A/C' : 'Non-A/C' }}</span>
                   </div>
                 </div>

@@ -69,7 +69,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="arrival_date">Scheduled Arrival Date <span class="required">*</span></label>
-                <input type="date" id="arrival_date" name="arrival_date" value="{{ old('arrival_date', $criteria?->arrivalTime?->format('Y-m-d') ?? now('Asia/Colombo')->addDays(2)->format('Y-m-d')) }}" min="{{ now('Asia/Colombo')->format('Y-m-d') }}" required class="form-input @error('arrival_date') is-invalid @enderror">
+                <input type="date" id="arrival_date" name="arrival_date" value="{{ old('arrival_date', $homeDraft['arrival_date'] ?? $criteria?->arrivalTime?->format('Y-m-d') ?? now('Asia/Colombo')->addDays(2)->format('Y-m-d')) }}" min="{{ now('Asia/Colombo')->format('Y-m-d') }}" required class="form-input @error('arrival_date') is-invalid @enderror">
                 @error('arrival_date') <span class="form-error">{{ $message }}</span> @enderror
               </div>
 
@@ -87,7 +87,7 @@
 
             <div class="form-group">
               <label for="destination_text">Destination Hotel or Address <span class="required">*</span></label>
-              <input type="text" id="destination_text" name="destination_text" value="{{ old('destination_text', $criteria?->destinationText) }}" placeholder="e.g. Galle Face Hotel, Colombo 03 or Jetwing Lighthouse, Galle" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('destination_text') is-invalid @enderror" aria-describedby="dest-hint">
+              <input type="text" id="destination_text" name="destination_text" value="{{ old('destination_text', $homeDraft['destination_text'] ?? $criteria?->destinationText) }}" placeholder="e.g. Galle Face Hotel, Colombo 03 or Jetwing Lighthouse, Galle" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('destination_text') is-invalid @enderror" aria-describedby="dest-hint">
               <small id="dest-hint" class="form-hint">Type your destination or select a known hub below. We preserve exact text and verify the route.</small>
               @error('destination_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
@@ -163,7 +163,6 @@
       </aside>
     </div>
   </div>
-  @include('partials.footer')
 </main>
 @endsection
 

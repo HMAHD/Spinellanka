@@ -13,6 +13,20 @@ it('renders the public home page', function (): void {
         ->assertSee('Rent');
 });
 
+it('carries a homepage service draft into the real booking form', function (string $service, array $draft, string $visible): void {
+    $this->post(route('booking.start', ['service' => $service]), $draft)
+        ->assertRedirect(route('booking.'.$service));
+
+    $this->get(route('booking.'.$service))
+        ->assertOk()
+        ->assertSee($visible);
+})->with([
+    'ride' => ['ride', ['origin_text' => 'Colombo Fort', 'destination_text' => 'Galle Fort'], 'Colombo Fort'],
+    'pickup' => ['airport-pickup', ['destination_text' => 'Kandy Lake'], 'Kandy Lake'],
+    'transfer' => ['airport-transfer', ['origin_text' => 'Galle Fort'], 'Galle Fort'],
+    'rent' => ['rent', ['pickup_location_text' => 'Airport collection'], 'Airport collection'],
+]);
+
 it('opens every approved service page', function (ServiceType $service): void {
     $this->get(route('services.show', ['service' => $service->value]))
         ->assertOk()

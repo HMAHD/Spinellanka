@@ -38,6 +38,7 @@ class RentBookingController extends Controller
 
     public function create(Request $request): Response
     {
+        $homeDraft = $request->session()->pull('home_booking_draft_rent', []);
         $criteria = $request->session()->get('rent_criteria');
         $dealPreset = $request->session()->get('booking_deal_preset');
 
@@ -66,6 +67,7 @@ class RentBookingController extends Controller
         $policy = RentPolicy::current();
 
         return response()->view('booking.rent.create', [
+            'homeDraft' => $homeDraft,
             'criteria' => $criteria,
             'policy' => $policy,
             'step' => 1,

@@ -226,3 +226,9 @@ The signature decision component is a four-row ruled list on Cloud Canvas. Every
 - **Don't** convert the service index into a generic equal-card grid; preserve its broad paper-row character.
 - **Don't** hide the service choice or its four direct links behind JavaScript-only behavior.
 - **Don't** animate essential information; all reveals and transitions must yield to reduced-motion preferences.
+
+## Client reference alignment (2026-12-03)
+
+The client-facing root `index.html` is the current composition reference for customer-facing pages. Allo remains the sole, self-hosted type family. The shared public shell now uses the supplied logo, a dark utility bar and navy navigation, an amber primary action, a mobile service strip, and a full-width dark footer outside page content. The homepage uses a centered photo hero above a white overlapping four-service desk; each service pod submits a small draft to its real first booking form. Dark navy booking and editorial stages are paired with white content surfaces. Verified database records supply fleet, packages, and reviews; no example prices, ratings, licence numbers, or contact numbers from the reference are published as facts.
+
+The operational panel shares the same navy, amber, cloud, and Allo tokens while keeping its task-oriented density. The private driver shell also uses Allo and the supplied logo. The 2026-11-25 composition examples above describe the earlier iteration where they conflict with this section; their accessibility and evidence rules still apply.

@@ -39,7 +39,7 @@
           <span class="pill-value">
             {{ $criteria->chosenPickupTime->format('H:i') }}
             @if($criteria->isUnsafeTime)
-              <span class="warning-tag" title="Client selected a pickup time later than recommended">⚠️ Later than Recommended</span>
+              <span class="warning-tag" title="Client selected a pickup time later than recommended">Later than recommended</span>
             @else
               <span class="safe-tag">✓ Safe Recommended Time</span>
             @endif

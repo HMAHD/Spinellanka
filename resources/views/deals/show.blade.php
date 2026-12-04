@@ -12,10 +12,7 @@
       <span aria-current="page">{{ $deal->title }}</span>
     </nav>
 
-    <div class="deal-detail-layout">
-      <!-- Left Column: Deal Information -->
-      <article class="deal-main-article">
-        <header class="deal-header">
+    <header class="content-hero deal-header">
           <div class="deal-badges">
             <span class="service-tag">{{ $deal->service_type->label() }}</span>
             @if($deal->is_featured)
@@ -28,6 +25,11 @@
           <h1 id="page-title" tabindex="-1">{{ $deal->title }}</h1>
           <p class="deal-summary">{{ $deal->summary }}</p>
         </header>
+
+    <div class="deal-detail-layout">
+      <!-- Left Column: Deal Information -->
+      <article class="deal-main-article">
+
 
         @php
           $detailArtwork = [
@@ -103,10 +105,10 @@
         <section class="deal-commitments-section" aria-labelledby="commitments-heading">
           <h2 id="commitments-heading">Our Service Standards</h2>
           <ul class="commitments-list">
-            <li><strong>Exact Vehicle Guarantee:</strong> You choose and ride in the exact vehicle confirmed, not an arbitrary vehicle category.</li>
-            <li><strong>All-Inclusive Transparent Pricing:</strong> Standard highway tolls and driver allocations are clearly itemized with zero hidden fees.</li>
+            <li><strong>Exact vehicle:</strong> Choose one specific available vehicle before submitting a request.</li>
+            <li><strong>Clear estimate:</strong> Review an itemized estimate and approximate LKR amount before submission.</li>
             <li><strong>15-Minute Checkout Hold:</strong> Your selected vehicle is reserved exclusively for you during checkout.</li>
-            <li><strong>Flight Delay Coverage:</strong> Arrival chauffeurs track flight numbers in real-time with complimentary waiting time.</li>
+            <li><strong>Staff confirmation:</strong> Your request remains pending until the operations team confirms it.</li>
           </ul>
         </section>
       </article>
@@ -179,7 +181,6 @@
       </aside>
     </div>
   </div>
-  @include('partials.footer')
 </main>
 @endsection
 

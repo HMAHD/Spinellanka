@@ -38,7 +38,10 @@ class RideBookingController extends Controller
     public function create(Request $request): Response
     {
         $criteria = $request->session()->get('ride_criteria');
-        $draft = $request->session()->get('ride_draft');
+        $draft = array_merge(
+            $request->session()->get('ride_draft') ?? [],
+            $request->session()->pull('home_booking_draft_ride', []),
+        );
         $dealPreset = $request->session()->get('booking_deal_preset');
 
         if ($criteria === null && is_array($dealPreset) && ($dealPreset['service_type'] ?? null) === ServiceType::Ride->value) {

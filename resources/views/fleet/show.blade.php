@@ -93,14 +93,19 @@
         </section>
 
         <section class="vehicle-booking-notice" aria-labelledby="booking-notice-title">
-          <h2 id="booking-notice-title">Advance Inquiry</h2>
-          <p>Instant online booking will open sequentially across our four services. Advance inquiries for upcoming travel can be submitted directly to our operations desk.</p>
-          <a class="primary-action" href="{{ route('contact') }}">Inquire about this vehicle</a>
+          <h2 id="booking-notice-title">Plan a journey</h2>
+          <p>Choose an eligible service and enter your travel details. You can select this exact vehicle if it is available for your dates.</p>
+          <div class="vehicle-booking-actions">
+            @if($vehicle->eligible_for_pickup)<a class="primary-action" href="{{ route('booking.airport-pickup') }}">Book airport pickup</a>@endif
+            @if($vehicle->eligible_for_transfer)<a class="primary-action" href="{{ route('booking.airport-transfer') }}">Book airport transfer</a>@endif
+            @if($vehicle->eligible_for_ride)<a class="primary-action" href="{{ route('booking.ride') }}">Book a ride</a>@endif
+            @if($vehicle->eligible_for_rent)<a class="primary-action" href="{{ route('booking.rent') }}">Book self-drive</a>@endif
+            <a class="text-action" href="{{ route('contact') }}">Ask our team</a>
+          </div>
         </section>
       </div>
     </div>
   </div>
-  @include('partials.footer')
 </main>
 @endsection
 

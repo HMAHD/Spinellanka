@@ -126,7 +126,7 @@
 
             @if($criteria->isUnsafeTime)
               <div class="warning-banner" role="alert" style="margin-bottom: 1rem;">
-                <div class="warning-title">⚠️ Missed-Flight Risk Warning</div>
+                <div class="warning-title">Missed-flight timing warning</div>
                 <p class="warning-text">Your chosen pickup time (<strong>{{ $criteria->chosenPickupTime->format('H:i') }}</strong>) is later than our recommended time (<strong>{{ $criteria->recommendedPickupTime->format('H:i') }}</strong>). Arriving less than 3 hours before departure increases the risk of missing your flight due to traffic or airport queues.</p>
               </div>
             @endif

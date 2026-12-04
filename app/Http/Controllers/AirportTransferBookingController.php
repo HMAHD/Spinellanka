@@ -42,6 +42,7 @@ class AirportTransferBookingController extends Controller
 
     public function create(Request $request): Response
     {
+        $homeDraft = $request->session()->pull('home_booking_draft_airport_transfer', []);
         $criteria = $request->session()->get('airport_transfer_criteria');
         $dealPreset = $request->session()->get('booking_deal_preset');
 
@@ -66,6 +67,7 @@ class AirportTransferBookingController extends Controller
         $places = $this->placeSearchService->search('hotel');
 
         return response()->view('booking.airport-transfer.create', [
+            'homeDraft' => $homeDraft,
             'criteria' => $criteria,
             'places' => $places,
             'step' => 1,
