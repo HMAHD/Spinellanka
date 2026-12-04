@@ -34,6 +34,11 @@ Route::get('/', function (
         'featuredDeals' => $hasDeals ? $dealCatalog->getFeaturedDeals(4) : collect(),
         'dealsByService' => $hasDeals ? $dealCatalog->getPublishedDealsByService(3) : [],
         'featuredReviews' => $hasReviews ? $reviewService->getFeaturedReviews(3) : collect(),
+        'featuredVehicles' => Schema::hasTable('vehicles')
+            ? Vehicle::query()->where('status', VehicleStatus::Active)
+                ->when(app()->isProduction(), fn ($q) => $q->where('internal_fleet_id', 'not like', 'SYNTH-%'))
+                ->with('publicApprovedMedia')->orderBy('id')->limit(3)->get()
+            : collect(),
     ]);
 })->name('home');
 
@@ -62,6 +67,24 @@ Route::get('/services/{service}', function (string $service, DealCatalogService 
 })->name('services.show');
 
 Route::prefix('booking')->name('booking.')->middleware('throttle:60,1')->group(function (): void {
+    Route::post('/start/{service}', function (Request $request, string $service) {
+        $serviceType = ServiceType::tryFrom(str_replace('-', '_', $service));
+        abort_if($serviceType === null, 404);
+
+        $draft = $request->validate([
+            'origin_text' => ['nullable', 'string', 'max:500'],
+            'destination_text' => ['nullable', 'string', 'max:500'],
+            'pickup_location_text' => ['nullable', 'string', 'max:500'],
+            'pickup_date' => ['nullable', 'date_format:Y-m-d'],
+            'arrival_date' => ['nullable', 'date_format:Y-m-d'],
+            'departure_date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $request->session()->put('home_booking_draft_'.$serviceType->value, $draft);
+
+        return redirect()->route('booking.'.str_replace('_', '-', $serviceType->value));
+    })->name('start');
+
     // Airport Pickup
     Route::get('/airport-pickup', [AirportPickupBookingController::class, 'create'])->name('airport-pickup');
     Route::post('/airport-pickup/search', [AirportPickupBookingController::class, 'search'])->name('airport-pickup.search');

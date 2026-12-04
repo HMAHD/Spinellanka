@@ -14,7 +14,7 @@
       </nav>
       <h1 id="page-title">Airport Transfer Reservation</h1>
       <p class="booking-subtitle">Pre-booked chauffeured departure journey from your hotel or residence to Bandaranaike International Airport (CMB).</p>
-      
+
       <ol class="booking-steps" aria-label="Booking progress">
         <li class="step active" aria-current="step"><span class="step-num">1</span> <span class="step-title">Flight &amp; Origin</span></li>
         <li class="step"><span class="step-num">2</span> <span class="step-title">Select Vehicle</span></li>
@@ -67,7 +67,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="departure_date">Flight Departure Date <span class="required">*</span></label>
-                <input type="date" id="departure_date" name="departure_date" value="{{ old('departure_date', $criteria?->departureTime?->format('Y-m-d') ?? now('Asia/Colombo')->addDays(2)->format('Y-m-d')) }}" min="{{ now('Asia/Colombo')->format('Y-m-d') }}" required class="form-input @error('departure_date') is-invalid @enderror">
+                <input type="date" id="departure_date" name="departure_date" value="{{ old('departure_date', $homeDraft['departure_date'] ?? $criteria?->departureTime?->format('Y-m-d') ?? now('Asia/Colombo')->addDays(2)->format('Y-m-d')) }}" min="{{ now('Asia/Colombo')->format('Y-m-d') }}" required class="form-input @error('departure_date') is-invalid @enderror">
                 @error('departure_date') <span class="form-error">{{ $message }}</span> @enderror
               </div>
 
@@ -87,7 +87,7 @@
 
             <div class="form-group">
               <label for="origin_text">Pickup Hotel or Address <span class="required">*</span></label>
-              <input type="text" id="origin_text" name="origin_text" value="{{ old('origin_text', $criteria?->originText) }}" placeholder="e.g. Galle Fort Heritage Villa, Galle or Cinnamon Grand, Colombo" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('origin_text') is-invalid @enderror" aria-describedby="origin-hint">
+              <input type="text" id="origin_text" name="origin_text" value="{{ old('origin_text', $homeDraft['origin_text'] ?? $criteria?->originText) }}" placeholder="e.g. Galle Fort Heritage Villa, Galle or Cinnamon Grand, Colombo" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('origin_text') is-invalid @enderror" aria-describedby="origin-hint">
               <small id="origin-hint" class="form-hint">Enter hotel name or complete street address. We verify route travel times and road conditions.</small>
               @error('origin_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
@@ -119,10 +119,10 @@
           <!-- Guided Pickup Timing Policy -->
           <fieldset class="form-section">
             <legend class="section-title">Pickup Timing &amp; Route Guidance</legend>
-            
+
             <div class="guidance-callout-box" role="region" aria-label="Timing Policy Explanation">
               <div class="guidance-header">
-                <span class="guidance-icon" aria-hidden="true">⏱</span>
+
                 <div>
                   <strong>Recommended Departure Buffer Standard</strong>
                   <p class="guidance-subtext">To protect your flight check-in, our recommendation automatically includes: <strong>3 hours (180 mins) airport check-in buffer</strong> + estimated drive duration + <strong>45 mins road contingency</strong>.</p>
@@ -164,9 +164,9 @@
 
               <!-- Unsafe Time Warning Banner -->
               <div class="warning-banner" role="alert">
-                <div class="warning-title">⚠️ Missed-Flight Risk Warning</div>
+                <div class="warning-title">Missed-flight timing warning</div>
                 <p class="warning-text">Your selected pickup time is later than our recommended time. Arriving less than 3 hours before an international flight significantly increases the risk of missing check-in or baggage cutoffs due to traffic or airport queues.</p>
-                
+
                 <div class="form-checkbox-group">
                   <label class="checkbox-label @error('warning_accepted') is-invalid @enderror">
                     <input type="checkbox" name="warning_accepted" value="1" {{ old('warning_accepted', $criteria?->warningAccepted) ? 'checked' : '' }}>
@@ -224,7 +224,6 @@
       </aside>
     </div>
   </div>
-  @include('partials.footer')
 </main>
 @endsection
 

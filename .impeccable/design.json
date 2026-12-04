@@ -1,86 +1,203 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-25T00:00:00Z",
-  "title": "Design System: Spinellanka Public Shell",
+  "generatedAt": "2026-12-03T00:00:00Z",
+  "title": "Design System: Spinellanka Client Reference Alignment",
   "extensions": {
     "colorMeta": {
       "cloud-canvas": {
         "role": "neutral",
         "displayName": "Cloud Canvas",
-        "canonical": "#f8fafc",
-        "tonalRamp": ["#202329", "#3d424b", "#5f6672", "#858c98", "#aeb4bd", "#d2d6dc", "#e8ebef", "#f8fafc"]
+        "canonical": "#f1f5f9",
+        "tonalRamp": [
+          "#202329",
+          "#3d424b",
+          "#5f6672",
+          "#858c98",
+          "#aeb4bd",
+          "#d2d6dc",
+          "#e8ebef",
+          "#f8fafc"
+        ]
       },
       "cloud-step": {
         "role": "neutral",
         "displayName": "Cloud Step",
-        "canonical": "#eef2f7",
-        "tonalRamp": ["#1f2328", "#3b4149", "#5c646e", "#818994", "#a9b0ba", "#cdd2d9", "#e1e5ea", "#eef2f7"]
+        "canonical": "#f8fafc",
+        "tonalRamp": [
+          "#1f2328",
+          "#3b4149",
+          "#5c646e",
+          "#818994",
+          "#a9b0ba",
+          "#cdd2d9",
+          "#e1e5ea",
+          "#eef2f7"
+        ]
       },
       "spinel-navy": {
         "role": "primary",
         "displayName": "Spinel Navy",
         "canonical": "#0c1445",
-        "tonalRamp": ["#070b28", "#0c1445", "#18235d", "#2c3975", "#526092", "#7e89ad", "#b2bad0", "#eceef5"]
+        "tonalRamp": [
+          "#070b28",
+          "#0c1445",
+          "#18235d",
+          "#2c3975",
+          "#526092",
+          "#7e89ad",
+          "#b2bad0",
+          "#eceef5"
+        ]
       },
       "spinel-navy-soft": {
         "role": "primary",
         "displayName": "Soft Spinel Navy",
-        "canonical": "#18235d",
-        "tonalRamp": ["#090e2b", "#111943", "#18235d", "#303b73", "#56618e", "#818aaa", "#b4bacd", "#eceef4"]
+        "canonical": "#101a52",
+        "tonalRamp": [
+          "#090e2b",
+          "#111943",
+          "#18235d",
+          "#303b73",
+          "#56618e",
+          "#818aaa",
+          "#b4bacd",
+          "#eceef4"
+        ]
       },
       "ceylon-amber": {
         "role": "secondary",
         "displayName": "Ceylon Amber",
         "canonical": "#fbbf24",
-        "tonalRamp": ["#2f2103", "#5a3d05", "#895d08", "#b9800d", "#e6a800", "#fbbf24", "#fbd879", "#fff3d2"]
+        "tonalRamp": [
+          "#2f2103",
+          "#5a3d05",
+          "#895d08",
+          "#b9800d",
+          "#e6a800",
+          "#fbbf24",
+          "#fbd879",
+          "#fff3d2"
+        ]
       },
       "ceylon-amber-strong": {
         "role": "secondary",
         "displayName": "Strong Ceylon Amber",
         "canonical": "#e6a800",
-        "tonalRamp": ["#2c2002", "#553b03", "#805a05", "#ad7c07", "#d49c00", "#e6a800", "#f2cf66", "#fff1cb"]
+        "tonalRamp": [
+          "#2c2002",
+          "#553b03",
+          "#805a05",
+          "#ad7c07",
+          "#d49c00",
+          "#e6a800",
+          "#f2cf66",
+          "#fff1cb"
+        ]
       },
       "primary-ink": {
         "role": "neutral",
         "displayName": "Primary Ink",
         "canonical": "#0f172a",
-        "tonalRamp": ["#0f172a", "#293245", "#485163", "#6c7483", "#9399a5", "#bbc0c8", "#dcdfe3", "#f1f3f5"]
+        "tonalRamp": [
+          "#0f172a",
+          "#293245",
+          "#485163",
+          "#6c7483",
+          "#9399a5",
+          "#bbc0c8",
+          "#dcdfe3",
+          "#f1f3f5"
+        ]
       },
       "muted-ink": {
         "role": "neutral",
         "displayName": "Muted Ink",
         "canonical": "#475569",
-        "tonalRamp": ["#151a21", "#2d3745", "#475569", "#687588", "#8d98a7", "#b4bcc7", "#d7dbe0", "#f0f2f4"]
+        "tonalRamp": [
+          "#151a21",
+          "#2d3745",
+          "#475569",
+          "#687588",
+          "#8d98a7",
+          "#b4bcc7",
+          "#d7dbe0",
+          "#f0f2f4"
+        ]
       },
       "quiet-line": {
         "role": "neutral",
         "displayName": "Quiet Line",
         "canonical": "#cbd5e1",
-        "tonalRamp": ["#1d2228", "#38414b", "#586472", "#7c8997", "#a2adb9", "#c0c9d3", "#d8dfe7", "#f1f4f7"]
+        "tonalRamp": [
+          "#1d2228",
+          "#38414b",
+          "#586472",
+          "#7c8997",
+          "#a2adb9",
+          "#c0c9d3",
+          "#d8dfe7",
+          "#f1f4f7"
+        ]
       },
       "paper": {
         "role": "neutral",
         "displayName": "Paper",
         "canonical": "#ffffff",
-        "tonalRamp": ["#242424", "#444444", "#666666", "#8a8a8a", "#b0b0b0", "#d1d1d1", "#ebebeb", "#ffffff"]
+        "tonalRamp": [
+          "#242424",
+          "#444444",
+          "#666666",
+          "#8a8a8a",
+          "#b0b0b0",
+          "#d1d1d1",
+          "#ebebeb",
+          "#ffffff"
+        ]
       },
       "navy-reading": {
         "role": "neutral",
         "displayName": "Navy Reading",
         "canonical": "#dbe4ff",
-        "tonalRamp": ["#182039", "#303c5a", "#4d5d7e", "#7181a4", "#9aa8c9", "#bec9e7", "#dbe4ff", "#f1f4ff"]
+        "tonalRamp": [
+          "#182039",
+          "#303c5a",
+          "#4d5d7e",
+          "#7181a4",
+          "#9aa8c9",
+          "#bec9e7",
+          "#dbe4ff",
+          "#f1f4ff"
+        ]
       },
       "navy-muted": {
         "role": "neutral",
         "displayName": "Navy Muted",
         "canonical": "#c7d2fe",
-        "tonalRamp": ["#151d39", "#2c3859", "#47587c", "#697ba3", "#91a0c8", "#b2bee7", "#c7d2fe", "#eef1ff"]
+        "tonalRamp": [
+          "#151d39",
+          "#2c3859",
+          "#47587c",
+          "#697ba3",
+          "#91a0c8",
+          "#b2bee7",
+          "#c7d2fe",
+          "#eef1ff"
+        ]
       },
       "navy-line": {
         "role": "neutral",
         "displayName": "Navy Line",
         "canonical": "#7180bf",
-        "tonalRamp": ["#1d2442", "#353f6c", "#505d97", "#7180bf", "#9aa4d4", "#c2c9e7", "#e1e4f4", "#f3f5fa"]
+        "tonalRamp": [
+          "#1d2442",
+          "#353f6c",
+          "#505d97",
+          "#7180bf",
+          "#9aa4d4",
+          "#c2c9e7",
+          "#e1e4f4",
+          "#f3f5fa"
+        ]
       }
     },
     "typographyMeta": {
@@ -212,14 +329,14 @@
     }
   ],
   "narrative": {
-    "northStar": "The Calm Sri Lankan Mobility Desk",
-    "overview": "Spinellanka feels prepared, trustworthy, and internationally legible. Cloud-light reading space and deep navy working surfaces divide information from action; amber appears only where a traveler must choose, focus, or move forward. The result is a measured transport service rather than a live-dispatch interface or a glossy travel campaign.\n\nThe current public shell expresses this world as a booking-first editorial sequence. A light first field pairs the transport promise with exact-vehicle and staff-confirmation facts; broad ruled service rows expose all four choices directly; navy fields then carry the exact-vehicle principle and request sequence. The system relies on strong scale, open space, tonal fields, and plainly worded facts. It does not use decoration to stand in for unavailable evidence.",
+    "northStar": "A practical Sri Lankan mobility desk with the client-approved navy composition and a working booking path.",
+    "overview": "The client-reference navy shell and centered hero lead into a white overlapping four-service booking desk. Allo remains the single self-hosted typeface. Published fleet, deal, review, contact, and trust facts come only from verified records.",
     "keyCharacteristics": [
       "Deep navy work surfaces set against a quiet cloud canvas.",
       "Ceylon Amber is a scarce decision color, not general decoration.",
       "One self-hosted variable sans family carries display, reading, and interface roles.",
       "Generous vertical rhythm and restrained functional corners keep the shell calm.",
-      "Flat tonal grouping replaces ornamental depth.",
+      "The white overlapping service desk is the single prominent raised surface.",
       "Fleet and business imagery appears only after the client supplies and approves it."
     ],
     "rules": [
@@ -250,12 +367,12 @@
       },
       {
         "name": "The Flat Field Rule",
-        "body": "Separate levels with tonal fields, spacing, and position; do not add shadows merely to make a panel look more finished.",
+        "body": "Use depth for the overlapping service desk and responsive menus; use tonal steps and spacing for ordinary content cards.",
         "section": "elevation"
       },
       {
         "name": "The Functional Corner Rule",
-        "body": "Use the shared corner only on controls or contained working surfaces; leave broad rows and section planes square.",
+        "body": "Use compact corners for fields and controls; the reference service desk uses a larger contained radius.",
         "section": "shapes"
       }
     ],
@@ -264,14 +381,14 @@
       "Do keep dark-surface reading text in the dedicated Navy Reading or Navy Muted tones rather than reducing opacity arbitrarily.",
       "Do use generous section space, compact line measures, and the 8px rhythm to create calm without adding decoration.",
       "Do preserve the title-first mobile order, accessible menu fallback, visible focus ring, and reduced-motion behavior.",
-      "Do use the text “Spinellanka” until the client supplies and approves a final identity asset.",
+      "Do use the supplied logo without duplicating its wordmark.",
       "Do treat approved, client-supplied fleet and business photography as a launch gate for image-bearing surfaces."
     ],
     "donts": [
       "Don't use stock vehicles, invented fleet details, unverified claims, or decorative travel imagery to fill missing evidence.",
       "Don't turn amber into a page field, body-text color, or general-purpose decoration.",
-      "Don't add gradients, ornamental shadows, pill containers, or a second display typeface to make the restrained shell feel busier.",
-      "Don't convert the service index into a generic equal-card grid; preserve its broad paper-row character.",
+      "Don't pile decorative badges or shadows onto every card, or introduce a second display typeface.",
+      "Don't replace the four-service working desk with decorative cards or dead-end search controls.",
       "Don't hide the service choice or its four direct links behind JavaScript-only behavior.",
       "Don't animate essential information; all reveals and transitions must yield to reduced-motion preferences."
     ]

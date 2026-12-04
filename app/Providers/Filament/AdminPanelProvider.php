@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Http\Middleware\EnsureActiveStaff;
 use App\Http\Middleware\StaffSecurityHeaders;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -31,6 +32,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->sidebarCollapsibleOnDesktop()
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->font('Allo', asset('fonts/allo/admin.css'), LocalFontProvider::class)
             ->login(Login::class)
             ->multiFactorAuthentication([
                 AppAuthentication::make()

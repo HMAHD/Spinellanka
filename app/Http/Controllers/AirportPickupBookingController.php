@@ -40,6 +40,7 @@ class AirportPickupBookingController extends Controller
 
     public function create(Request $request): Response
     {
+        $homeDraft = $request->session()->pull('home_booking_draft_airport_pickup', []);
         $criteria = $request->session()->get('airport_pickup_criteria');
         $dealPreset = $request->session()->get('booking_deal_preset');
 
@@ -59,6 +60,7 @@ class AirportPickupBookingController extends Controller
         $places = $this->placeSearchService->search('airport');
 
         return response()->view('booking.airport-pickup.create', [
+            'homeDraft' => $homeDraft,
             'criteria' => $criteria,
             'places' => $places,
             'step' => 1,

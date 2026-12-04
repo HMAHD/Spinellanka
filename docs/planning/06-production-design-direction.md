@@ -2,9 +2,9 @@
 
 ## Boundary
 
-The temporary root `index.html` supplied after UX approval was used **only to extract a color direction** and was then deleted before Git initialization. Its layout, components, typography, imagery, content, interactions, and claims are not design authority and are not present in repository history.
+The client reference at the root `index.html` was reaffirmed on 2026-12-03 as the visual direction for the homepage and other customer pages. Its navy header, centered hero, overlapping service desk, service navigation, card proportions, and footer guide the production composition. The approved Allo typeface remains unchanged. Sample vehicle data, prices, reviews, credentials, support details, imagery, and service promises in the reference are not approved production facts.
 
-The approved UX documents and wireframes control information, behavior, states, and responsive requirements. This document controls the initial production visual direction.
+The approved UX documents and wireframes continue to control information, behavior, states, and responsive requirements. Where this document describes the older light-header composition, the 2026-12-03 client reference decision supersedes that visual treatment.
 
 ## Creative direction
 

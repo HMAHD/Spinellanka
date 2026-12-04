@@ -66,6 +66,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # The Filament theme imports CSS from vendor/ at build time.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Install production PHP dependencies
+        run: composer install --no-dev --no-scripts --no-interaction --no-progress --prefer-dist
+
       - name: Set up Node
         uses: actions/setup-node@v6
         with:

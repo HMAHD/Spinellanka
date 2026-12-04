@@ -54,7 +54,7 @@
     .doc-meta h2 {
       font-size: 20px;
       font-weight: 700;
-      color: #0284c7;
+      color: #0c1445;
       text-transform: uppercase;
       margin: 0 0 6px;
     }
@@ -185,7 +185,7 @@
 </head>
 <body>
   <div class="no-print" style="max-width: 800px; margin: 0 auto 16px; text-align: right;">
-    <button onclick="window.print()" style="background: #0284c7; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+    <button onclick="window.print()" style="background: #fbbf24; color: #0c1445; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">
       Print / Save PDF
     </button>
   </div>

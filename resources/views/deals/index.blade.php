@@ -58,83 +58,7 @@
       @if($deals->isNotEmpty())
         <div class="deals-grid">
           @foreach($deals as $deal)
-            <article class="deal-card" data-reveal>
-              @php
-                $indexArtwork = [
-                  'airport_pickup' => asset('images/deal-airport-pickup.webp'),
-                  'airport_transfer' => asset('images/deal-airport-transfer.webp'),
-                  'ride' => asset('images/deal-ride.webp'),
-                  'rent' => asset('images/deal-rent.webp'),
-                ];
-                $indexImg = ($deal->isMediaApproved() && $deal->image_path)
-                  ? $deal->image_path
-                  : (empty($deal->image_path) ? ($indexArtwork[$deal->service_type->value] ?? null) : null);
-              @endphp
-              @if($indexImg)
-                <img src="{{ $indexImg }}"
-                     alt="{{ $deal->image_alt ?? $deal->title }}"
-                     class="deal-card-media"
-                     loading="lazy"
-                     decoding="async"
-                     width="640"
-                     height="400">
-              @else
-                <div class="deal-card-media deal-media-fallback">
-                  <span class="fallback-badge">{{ $deal->service_type->label() }}</span>
-                </div>
-              @endif
-
-              <header class="deal-card-header">
-                <div class="deal-badges">
-                  <span class="service-tag">{{ $deal->service_type->label() }}</span>
-                  @if($deal->is_featured)
-                    <span class="featured-tag">Featured</span>
-                  @endif
-                  @if($deal->promotion)
-                    <span class="promotion-tag">Promotion Included</span>
-                  @endif
-                </div>
-                <h3>
-                  <a href="{{ route('deals.show', $deal->slug) }}" class="card-link">
-                    {{ $deal->title }}
-                  </a>
-                </h3>
-              </header>
-
-              <div class="deal-card-content">
-                <p>{{ $deal->summary }}</p>
-
-                @if(!empty($deal->preset_payload['destination']) || !empty($deal->preset_payload['destination_text']))
-                  <div class="deal-highlight-destination">
-                    <span class="label">Destination:</span>
-                    <span class="val">{{ $deal->preset_payload['destination'] ?? $deal->preset_payload['destination_text'] }}</span>
-                  </div>
-                @elseif(!empty($deal->preset_payload['origin']) || !empty($deal->preset_payload['origin_text']))
-                  <div class="deal-highlight-destination">
-                    <span class="label">Origin:</span>
-                    <span class="val">{{ $deal->preset_payload['origin'] ?? $deal->preset_payload['origin_text'] }}</span>
-                  </div>
-                @endif
-
-                @if(!empty($deal->preset_payload))
-                  <ul class="deal-meta-chips" aria-label="Included preset specifications">
-                    @if(!empty($deal->preset_payload['airport']))
-                      <li>{{ $deal->preset_payload['airport'] }} Airport</li>
-                    @endif
-                    @if(!empty($deal->preset_payload['duration_days']))
-                      <li>{{ $deal->preset_payload['duration_days'] }} Days</li>
-                    @endif
-                    @if(!empty($deal->preset_payload['passenger_count']))
-                      <li>Up to {{ $deal->preset_payload['passenger_count'] }} Guests</li>
-                    @endif
-                  </ul>
-                @endif
-              </div>
-
-              <footer class="deal-card-footer">
-                <span class="deal-cta">View Details &amp; Reserve &rsaquo;</span>
-              </footer>
-            </article>
+            @include('partials.deal-card', ['deal' => $deal, 'fallbackArt' => asset('images/deal-'.str_replace('_', '-', $deal->service_type->value).'.webp')])
           @endforeach
         </div>
       @else
@@ -155,7 +79,6 @@
       @endif
     </section>
   </div>
-  @include('partials.footer')
 </main>
 @endsection
 

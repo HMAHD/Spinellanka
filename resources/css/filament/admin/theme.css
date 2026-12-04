@@ -1,0 +1,32 @@
+@import "../../../../vendor/filament/filament/resources/css/theme.css";
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+:root {
+  --spinel-navy: #0c1445;
+  --spinel-amber: #fbbf24;
+}
+
+.fi-sidebar {
+  background: var(--spinel-navy);
+  color: #fff;
+}
+.fi-sidebar :is(.fi-sidebar-group-label, .fi-sidebar-item-label) {
+  color: #e2e8f0;
+}
+.fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-btn {
+  background: #283572;
+}
+.fi-sidebar .fi-sidebar-item-btn:hover {
+  background: #1b2a65;
+}
+.fi-sidebar :is(.fi-sidebar-item-icon, .fi-sidebar-group-icon) {
+  color: #fcd779;
+}
+.fi-topbar {
+  border-bottom-color: #cbd5e1;
+}
+.fi-btn.fi-color-primary {
+  color: var(--spinel-navy);
+}

@@ -55,6 +55,5 @@
       <a class="text-action" href="{{ route('contact') }}">Contact operations desk</a>
     </section>
   </div>
-  @include('partials.footer')
 </main>
 @endsection

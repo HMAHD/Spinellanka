@@ -220,6 +220,5 @@
       </div>
     </section>
   </div>
-  @include('partials.footer')
 </main>
 @endsection

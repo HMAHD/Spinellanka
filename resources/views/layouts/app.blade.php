@@ -15,17 +15,19 @@
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
-  <a class="skip-link" href="#page-title">Skip to content</a>
+  <a class="skip-link" href="#@yield('skip_target', 'page-title')">Skip to content</a>
+
+  <div class="site-utility-bar">
+    <div class="site-utility-inner">
+      <span>Advance travel across Sri Lanka</span>
+      <span>Sri Lanka time <time data-colombo-clock>UTC+05:30</time></span>
+    </div>
+  </div>
 
   <header class="site-header" data-site-header>
     <div class="site-header-inner">
       <a class="brand" href="{{ route('home') }}" aria-label="Spinellanka home">
-        <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-          <rect width="28" height="28" rx="7" fill="#0C1445"/>
-          <path d="M14 5L21 14L14 23L7 14L14 5Z" fill="#FBBF24"/>
-          <circle cx="14" cy="14" r="3" fill="#0C1445"/>
-        </svg>
-        <span class="brand-wordmark">Spinellanka</span>
+        <img class="brand-logo" src="{{ asset('images/spinellanka-logo.png') }}" alt="Spinellanka Tours" width="188" height="41">
       </a>
 
       <nav class="site-nav" aria-label="Primary">
@@ -97,10 +99,19 @@
           </li>
         </ul>
       </nav>
+      <a class="header-booking-action" href="{{ request()->routeIs('home') ? '#service-desk' : route('booking.ride') }}">Book now <span aria-hidden="true">&rarr;</span></a>
     </div>
   </header>
 
+  <nav class="mobile-service-bar" aria-label="Choose a service">
+    <a href="{{ route('services.show', ['service' => 'ride']) }}" @if($isServiceActive('ride')) aria-current="page" @endif>Ride</a>
+    <a href="{{ route('services.show', ['service' => 'rent']) }}" @if($isServiceActive('rent')) aria-current="page" @endif>Rent</a>
+    <a href="{{ route('services.show', ['service' => 'airport_pickup']) }}" @if($isServiceActive('airport_pickup')) aria-current="page" @endif>Airport Pickup</a>
+    <a href="{{ route('services.show', ['service' => 'airport_transfer']) }}" @if($isServiceActive('airport_transfer')) aria-current="page" @endif>Airport Transfer</a>
+  </nav>
+
   @yield('content')
+  @include('partials.footer')
   @include('partials.analytics-consent')
 </body>
 </html>

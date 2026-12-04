@@ -59,7 +59,7 @@
       </div>
       @if ($trip->pickup_navigation_url)
         <div style="padding-left: 1rem; margin-top: 0.5rem;">
-          <a href="{{ $trip->pickup_navigation_url }}" target="_blank" rel="noreferrer noopener" class="btn-touch" style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: #0284c7; background: #f0f9ff; border: 1px solid #bae6fd; padding: 0.5rem 0.875rem; border-radius: 0.375rem; text-decoration: none; min-height: 48px; box-sizing: border-box;">
+          <a href="{{ $trip->pickup_navigation_url }}" target="_blank" rel="noreferrer noopener" class="btn-touch" style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: #0c1445; background: #f0f9ff; border: 1px solid #bae6fd; padding: 0.5rem 0.875rem; border-radius: 0.375rem; text-decoration: none; min-height: 48px; box-sizing: border-box;">
             <span>Open in Google Maps</span>
             <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
           </a>
@@ -94,7 +94,7 @@
         </div>
         @if ($trip->destination_navigation_url)
           <div style="padding-left: 1rem; margin-top: 0.5rem;">
-            <a href="{{ $trip->destination_navigation_url }}" target="_blank" rel="noreferrer noopener" class="btn-touch" style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: #0284c7; background: #f0f9ff; border: 1px solid #bae6fd; padding: 0.5rem 0.875rem; border-radius: 0.375rem; text-decoration: none; min-height: 48px; box-sizing: border-box;">
+            <a href="{{ $trip->destination_navigation_url }}" target="_blank" rel="noreferrer noopener" class="btn-touch" style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: #0c1445; background: #f0f9ff; border: 1px solid #bae6fd; padding: 0.5rem 0.875rem; border-radius: 0.375rem; text-decoration: none; min-height: 48px; box-sizing: border-box;">
               <span>Open in Google Maps</span>
               <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
             </a>

@@ -161,5 +161,6 @@ test('homepage only displays verified reviews when published and featured', func
         ->assertSee('Traveler Experiences')
         ->assertSee('Pending Traveler')
         ->assertSee('Pending feedback should not be public.')
-        ->assertSee('★ 4.9 on Trustpilot');
+        ->assertSee('Verified Journey')
+        ->assertDontSee('Trustpilot');
 });

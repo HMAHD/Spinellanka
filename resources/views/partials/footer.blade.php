@@ -2,12 +2,7 @@
   <div class="site-footer-inner">
     <div class="footer-lead">
       <a class="footer-brand" href="{{ route('home') }}" aria-label="Spinellanka home">
-        <svg class="footer-brand-mark" width="32" height="32" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-          <rect width="28" height="28" rx="7" fill="#18235D"/>
-          <path d="M14 5L21 14L14 23L7 14L14 5Z" fill="#FBBF24"/>
-          <circle cx="14" cy="14" r="3" fill="#0C1445"/>
-        </svg>
-        <span class="footer-brand-wordmark">Spinel<span>lanka</span></span>
+        <img class="footer-brand-logo" src="{{ asset('images/spinellanka-logo.png') }}" alt="Spinellanka Tours" width="188" height="41" loading="lazy">
       </a>
       <p>Advance transport desk for Sri Lanka. Select your exact vehicle, inspect itemized estimates up front, and confirm every request with our operations team.</p>
 

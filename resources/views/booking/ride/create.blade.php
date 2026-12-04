@@ -100,7 +100,7 @@
               <div id="stops-container" class="stops-list" role="list" aria-label="Intermediate stops list">
                 @forelse($stopsList as $idx => $stop)
                   <div class="stop-row" data-index="{{ $idx }}" role="listitem" style="display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.75rem; padding: 0.75rem; background: var(--color-surface, #ffffff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 6px; flex-wrap: wrap;">
-                    <span class="stop-badge" aria-label="Stop {{ $idx + 1 }}" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-brand-surface, #e0f2fe); color: var(--color-brand, #0284c7); font-weight: 700; font-size: 0.8rem; flex-shrink: 0; margin-top: 0.25rem;">
+                    <span class="stop-badge" aria-label="Stop {{ $idx + 1 }}" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--cloud-step, #f8fafc); color: var(--navy, #0c1445); font-weight: 700; font-size: 0.8rem; flex-shrink: 0; margin-top: 0.25rem;">
                       {{ $idx + 1 }}
                     </span>
 
@@ -268,7 +268,6 @@
       </aside>
     </div>
   </div>
-  @include('partials.footer')
 </main>
 
 <script>
@@ -297,7 +296,7 @@ document.addEventListener('DOMContentLoaded', function () {
     row.style.cssText = 'display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.75rem; padding: 0.75rem; background: var(--color-surface, #ffffff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 6px; flex-wrap: wrap;';
 
     row.innerHTML = `
-      <span class="stop-badge" aria-label="Stop ${newIndex + 1}" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-brand-surface, #e0f2fe); color: var(--color-brand, #0284c7); font-weight: 700; font-size: 0.8rem; flex-shrink: 0; margin-top: 0.25rem;">
+      <span class="stop-badge" aria-label="Stop ${newIndex + 1}" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--cloud-step, #f8fafc); color: var(--navy, #0c1445); font-weight: 700; font-size: 0.8rem; flex-shrink: 0; margin-top: 0.25rem;">
         ${newIndex + 1}
       </span>
       <div class="stop-loc-wrap">

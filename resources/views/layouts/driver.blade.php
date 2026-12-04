@@ -13,12 +13,12 @@
     /* Standalone mobile optimizations for chauffeur devices */
     :root {
       --brand-navy: #0C1445;
-      --brand-gold: #C5A880;
+      --brand-gold: #FBBF24;
     }
     body {
       background-color: #f8fafc;
       color: #0f172a;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: Allo, ui-sans-serif, system-ui, sans-serif;
       margin: 0;
       padding: 0;
       -webkit-font-smoothing: antialiased;
@@ -30,7 +30,7 @@
       display: flex;
       flex-direction: column;
       background: #ffffff;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      border-inline: 1px solid #e2e8f0;
     }
     .driver-header {
       background: var(--brand-navy);
@@ -107,8 +107,10 @@
   <div class="driver-shell">
     <header class="driver-header" role="banner">
       <div>
-        <h1>Spinellanka Operations</h1>
-        <div style="font-size: 0.75rem; color: #94a3b8;">Chauffeur Mobile Portal</div>
+        <div style="display:flex; align-items:center; gap:.7rem;">
+          <img src="{{ asset('images/spinellanka-logo.png') }}" alt="" width="110" height="24" style="width:110px; height:auto; object-fit:contain;">
+          <div><h1>Spinellanka Operations</h1><span style="font-size: 0.75rem; color: #dbe4ff;">Driver trip</span></div>
+        </div>
       </div>
       <div class="badge" aria-label="Security: Ephemeral encrypted token">Secure Link</div>
     </header>
@@ -136,8 +138,7 @@
     </main>
 
     <footer class="driver-footer" role="contentinfo">
-      <div>Spinellanka Mobility Private Limited</div>
-      <div style="margin-top: 0.25rem;">Colombo Fleet Desk: +94 11 234 5678</div>
+      <div>Spinellanka &middot; Private trip access</div>
     </footer>
   </div>
 

@@ -101,8 +101,8 @@
                 <ul class="specs-list" aria-label="Vehicle specifications">
                   <li><span aria-hidden="true">👤</span> {{ $v->passenger_capacity }} Passengers max</li>
                   <li><span aria-hidden="true">🧳</span> {{ $v->luggage_capacity }} Large suitcases</li>
-                  <li><span aria-hidden="true">❄️</span> {{ $v->has_ac ? 'Dual Air Conditioning' : 'Non-AC' }}</li>
-                  <li><span aria-hidden="true">🧑‍✈️</span> Permanent dedicated chauffeur</li>
+                  <li> {{ $v->has_ac ? 'Dual Air Conditioning' : 'Non-AC' }}</li>
+                  <li> Permanent dedicated chauffeur</li>
                 </ul>
 
                 <div class="pricing-box">

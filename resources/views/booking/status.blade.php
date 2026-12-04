@@ -1,10 +1,11 @@
 @extends('layouts.app')
+@section('skip_target', 'main-content')
 
 @section('title', 'Booking Control & Status — '.$booking->reference.' — Spinellanka')
 @section('meta_robots', 'noindex, nofollow')
 
 @section('content')
-<main id="main-content" class="booking-status-page">
+<main id="main-content" class="booking-status-page" tabindex="-1">
   <div class="booking-container">
 
     <!-- Flash Announcements (polite live region for screen readers) -->
@@ -159,7 +160,7 @@
       <!-- Pillar B Invariant Callout -->
       <div class="revision-guard-card" style="margin-bottom: 1.5rem; padding: 1rem 1.25rem; border-radius: 8px; background: #fffbeb; border: 1px solid #fde68a; color: #78350f;">
         <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
-          <span style="font-size: 1.25rem;">🛡️</span>
+
           <div>
             <strong style="font-size: 1rem;">Confirmed Travel Agreement Protected (Pillar B Guarantee)</strong>
             <p style="margin: 0.25rem 0 0; font-size: 0.875rem; line-height: 1.5;">
@@ -172,10 +173,10 @@
 
     @if($proposal)
       <!-- Official Proposal Section -->
-      <section class="booking-card proposal-card" aria-labelledby="proposal-card-heading" style="border: 2px solid var(--color-brand, #0284c7); margin-bottom: 2rem;">
+      <section class="booking-card proposal-card" aria-labelledby="proposal-card-heading" style="border: 2px solid var(--navy, #0c1445); margin-bottom: 2rem;">
         <div class="proposal-banner-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--color-border, #e2e8f0);">
           <div>
-            <span class="version-tag" style="background: var(--color-brand, #0284c7); color: #ffffff; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">
+            <span class="version-tag" style="background: var(--navy, #0c1445); color: #ffffff; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">
               Proposal v{{ $proposal->version }}
             </span>
             <span style="margin-left: 0.5rem; font-weight: 600; color: var(--color-text-primary, #0f172a);">{{ $proposal->reference }}</span>
@@ -196,7 +197,7 @@
               </span>
             @else
               <span class="badge badge-active" style="background: #eff6ff; color: #1d4ed8; padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
-                ⏱ Response Deadline: {{ $proposal->expiresAt->format('D, d M Y @ H:i') }}
+                Response deadline: {{ $proposal->expiresAt->format('D, d M Y @ H:i') }}
               </span>
             @endif
           </div>
@@ -205,7 +206,7 @@
         <h2 id="proposal-card-heading" class="card-heading" style="margin-top: 1rem;">Official Service &amp; Rate Proposal</h2>
 
         @if($proposal->staffNotes)
-          <div class="staff-quote-box" style="margin: 1rem 0; padding: 1rem; background: #f8fafc; border-left: 4px solid var(--color-brand, #0284c7); border-radius: 4px;">
+          <div class="staff-quote-box" style="margin: 1rem 0; padding: 1rem; background: #f8fafc; border-left: 4px solid var(--navy, #0c1445); border-radius: 4px;">
             <strong style="display: block; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 0.25rem;">Note from Dispatch Specialist:</strong>
             <p style="margin: 0; font-size: 0.95rem; color: #1e293b; font-style: italic;">&ldquo;{{ $proposal->staffNotes }}&rdquo;</p>
           </div>
@@ -303,7 +304,7 @@
         @if($proposal->isActionable)
           <!-- Guest Action Controls -->
           <div class="proposal-actions-container" style="margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid #e2e8f0; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
-            <button type="button" class="btn btn-primary" onclick="openModal('accept-dialog')" style="background: #0284c7; color: #ffffff; padding: 0.75rem 1.5rem; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
+            <button type="button" class="btn btn-primary" onclick="openModal('accept-dialog')" style="background: #fbbf24; color: #0c1445; padding: 0.75rem 1.5rem; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
               Accept Proposal
             </button>
@@ -454,7 +455,7 @@
                           <span>{{ $loop->iteration }}. <strong>{{ $st->location_text }}</strong></span>
                           @if($st->planned_waiting_minutes > 0)
                             <span class="wait-tag" style="display: inline-block; margin-left: 0.5rem; font-size: 0.8rem; background: var(--color-surface-sunken, #f1f5f9); padding: 0.15rem 0.4rem; border-radius: 4px;">
-                              ⏱ {{ $st->planned_waiting_minutes }} min planned waiting
+                              {{ $st->planned_waiting_minutes }} min planned waiting
                             </span>
                           @endif
                         </div>
@@ -494,14 +495,14 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                   Journey Route Overview
                 </span>
-                <span class="route-badge" style="font-size: 0.75rem; padding: 0.2rem 0.5rem; background: var(--color-brand-surface, #e0f2fe); color: var(--color-brand, #0284c7); border-radius: 4px; font-weight: 500;">
+                <span class="route-badge" style="font-size: 0.75rem; padding: 0.2rem 0.5rem; background: var(--cloud-step, #f8fafc); color: var(--navy, #0c1445); border-radius: 4px; font-weight: 500;">
                   Chauffeured Itinerary
                 </span>
               </div>
               <!-- Accessible Text Itinerary Fallback (survives without JS / map provider) -->
               <div class="route-text-itinerary" aria-label="Step-by-step route itinerary">
                 <div class="itinerary-stop" style="display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.5rem;">
-                  <span style="font-weight: bold; color: var(--color-brand, #0284c7);">A.</span>
+                  <span style="font-weight: bold; color: var(--navy, #0c1445);">A.</span>
                   <div>
                     <strong>Origin:</strong> {{ $rideDetail->origin_text }}
                   </div>
@@ -518,7 +519,7 @@
                   </div>
                 @endforeach
                 <div class="itinerary-stop" style="display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.5rem;">
-                  <span style="font-weight: bold; color: var(--color-brand, #0284c7);">{{ chr(65 + 1 + $rideDetail->stops->count()) }}.</span>
+                  <span style="font-weight: bold; color: var(--navy, #0c1445);">{{ chr(65 + 1 + $rideDetail->stops->count()) }}.</span>
                   <div>
                     <strong>Destination:</strong> {{ $rideDetail->destination_text }}
                   </div>
@@ -805,7 +806,7 @@
                       <span style="font-weight: 600;">{{ $doc->document_type->label() }}</span>
                       <small style="color: #64748b; display: block;">{{ $doc->document_number }}</small>
                     </div>
-                    <a href="{{ route('booking.documents.download', ['reference' => $booking->reference, 'token' => $token, 'documentNumber' => $doc->document_number]) }}" target="_blank" rel="noopener noreferrer" style="color: #0284c7; font-weight: 600; text-decoration: underline; font-size: 0.85rem;">
+                    <a href="{{ route('booking.documents.download', ['reference' => $booking->reference, 'token' => $token, 'documentNumber' => $doc->document_number]) }}" target="_blank" rel="noopener noreferrer" style="color: #0c1445; font-weight: 600; text-decoration: underline; font-size: 0.85rem;">
                       View / Print
                     </a>
                   </li>
@@ -962,7 +963,7 @@
 
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
           <button type="button" onclick="closeModal('accept-dialog')" style="padding: 0.5rem 1rem; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 6px; font-weight: 600; cursor: pointer;">Dismiss</button>
-          <button type="submit" style="padding: 0.5rem 1.25rem; border: none; background: #0284c7; color: #ffffff; border-radius: 6px; font-weight: 600; cursor: pointer;">Confirm Acceptance</button>
+          <button type="submit" style="padding: 0.5rem 1.25rem; border: none; background: #fbbf24; color: #0c1445; border-radius: 6px; font-weight: 600; cursor: pointer;">Confirm Acceptance</button>
         </div>
       </form>
     </dialog>
@@ -1017,7 +1018,7 @@
 
       <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
         <button type="button" onclick="closeModal('change-dialog')" style="padding: 0.5rem 1rem; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 6px; font-weight: 600; cursor: pointer;">Cancel</button>
-        <button type="submit" style="padding: 0.5rem 1.25rem; border: none; background: #0284c7; color: #ffffff; border-radius: 6px; font-weight: 600; cursor: pointer;">Submit Request</button>
+        <button type="submit" style="padding: 0.5rem 1.25rem; border: none; background: #fbbf24; color: #0c1445; border-radius: 6px; font-weight: 600; cursor: pointer;">Submit Request</button>
       </div>
     </form>
   </dialog>
@@ -1071,7 +1072,7 @@
 
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
           <button type="button" onclick="closeModal('extension-dialog')" style="padding: 0.5rem 1rem; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 6px; font-weight: 600; cursor: pointer;">Cancel</button>
-          <button type="submit" style="padding: 0.5rem 1.25rem; border: none; background: #0284c7; color: #ffffff; border-radius: 6px; font-weight: 600; cursor: pointer;">Request Extension</button>
+          <button type="submit" style="padding: 0.5rem 1.25rem; border: none; background: #fbbf24; color: #0c1445; border-radius: 6px; font-weight: 600; cursor: pointer;">Request Extension</button>
         </div>
       </form>
     </dialog>
