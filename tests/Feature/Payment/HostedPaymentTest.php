@@ -75,7 +75,7 @@ test('guest can initiate checkout session and receives auto-submitting POST form
     $response->assertOk();
     $response->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     $response->assertHeader('Referrer-Policy', 'no-referrer');
-    $response->assertSee('Transferring to Secure Payment Gateway');
+    $response->assertSee('Continue to secure checkout');
     $response->assertSee('USD 25.00');
 
     // Assert pending transaction recorded in database
