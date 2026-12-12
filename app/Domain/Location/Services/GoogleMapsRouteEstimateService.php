@@ -7,6 +7,7 @@ namespace App\Domain\Location\Services;
 use App\Domain\Location\Contracts\RouteEstimateContract;
 use App\Domain\Location\DTOs\LocationCoordinate;
 use App\Domain\Location\DTOs\RouteEstimateResult;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -18,29 +19,32 @@ class GoogleMapsRouteEstimateService implements RouteEstimateContract
         protected ?string $apiKey = null,
         protected int $timeoutSeconds = 5,
     ) {
-        $this->apiKey = $apiKey ?? config('services.maps.key');
-        $this->timeoutSeconds = max(1, min(10, (int) config('services.maps.timeout_seconds', $timeoutSeconds)));
+        $runtime = app(RuntimeProviderConfig::class);
+        $this->apiKey = $apiKey ?? $runtime->mapsKey();
+        $this->timeoutSeconds = max(1, min(10, $runtime->mapsTimeoutSeconds()));
     }
 
     /**
-     * Compute route distance and duration using Google Routes API v2.
-     * Returns null on missing configuration or API error so callers degrade to custom-quote / route-unavailable flows.
+     * Compute route distance, duration, and optional encoded polyline using Google Routes API v2.
+     * Returns null on missing configuration or API error so callers degrade cleanly.
+     *
+     * @param  array<int, LocationCoordinate>  $waypoints
      */
     public function estimateRoute(
         LocationCoordinate $origin,
         LocationCoordinate $destination,
+        array $waypoints = [],
     ): ?RouteEstimateResult {
         if (empty($this->apiKey)) {
             return null;
         }
 
-        $cacheKey = sprintf(
-            'maps_route_%.4f_%.4f_%.4f_%.4f',
-            $origin->latitude,
-            $origin->longitude,
-            $destination->latitude,
-            $destination->longitude,
-        );
+        $orderedWaypoints = array_values($waypoints);
+        $orderedSequence = [$origin, ...$orderedWaypoints, $destination];
+        $cacheKey = 'maps_route_'.sha1(implode('|', array_map(
+            static fn (LocationCoordinate $point): string => sprintf('%.6f,%.6f', $point->latitude, $point->longitude),
+            $orderedSequence,
+        )));
 
         $cached = Cache::get($cacheKey);
         if ($cached instanceof RouteEstimateResult) {
@@ -50,37 +54,53 @@ class GoogleMapsRouteEstimateService implements RouteEstimateContract
         try {
             $headers = [
                 'X-Goog-Api-Key' => (string) $this->apiKey,
-                'X-Goog-FieldMask' => 'routes.distanceMeters,routes.duration',
+                'X-Goog-FieldMask' => 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
             ];
-            $allowedOrigin = config('services.maps.allowed_origin');
+            $allowedOrigin = app(RuntimeProviderConfig::class)->mapsAllowedOrigin();
             if (is_string($allowedOrigin) && $allowedOrigin !== '') {
                 $headers['Referer'] = $allowedOrigin;
+            }
+
+            $payload = [
+                'origin' => [
+                    'location' => [
+                        'latLng' => [
+                            'latitude' => $origin->latitude,
+                            'longitude' => $origin->longitude,
+                        ],
+                    ],
+                ],
+                'destination' => [
+                    'location' => [
+                        'latLng' => [
+                            'latitude' => $destination->latitude,
+                            'longitude' => $destination->longitude,
+                        ],
+                    ],
+                ],
+                'travelMode' => 'DRIVE',
+                'routingPreference' => 'TRAFFIC_UNAWARE',
+                'units' => 'METRIC',
+            ];
+
+            if ($orderedWaypoints !== []) {
+                $payload['intermediates'] = array_map(
+                    static fn (LocationCoordinate $waypoint): array => [
+                        'location' => [
+                            'latLng' => [
+                                'latitude' => $waypoint->latitude,
+                                'longitude' => $waypoint->longitude,
+                            ],
+                        ],
+                    ],
+                    $orderedWaypoints,
+                );
             }
 
             $response = Http::withHeaders($headers)
                 ->connectTimeout(3)
                 ->timeout($this->timeoutSeconds)
-                ->post('https://routes.googleapis.com/directions/v2:computeRoutes', [
-                    'origin' => [
-                        'location' => [
-                            'latLng' => [
-                                'latitude' => $origin->latitude,
-                                'longitude' => $origin->longitude,
-                            ],
-                        ],
-                    ],
-                    'destination' => [
-                        'location' => [
-                            'latLng' => [
-                                'latitude' => $destination->latitude,
-                                'longitude' => $destination->longitude,
-                            ],
-                        ],
-                    ],
-                    'travelMode' => 'DRIVE',
-                    'routingPreference' => 'TRAFFIC_UNAWARE',
-                    'units' => 'METRIC',
-                ]);
+                ->post('https://routes.googleapis.com/directions/v2:computeRoutes', $payload);
 
             if (! $response->successful()) {
                 Log::warning('Google Routes computeRoutes returned non-2xx status; degrading to null.', [
@@ -98,11 +118,14 @@ class GoogleMapsRouteEstimateService implements RouteEstimateContract
             $distanceKm = round(((float) $route['distanceMeters']) / 1000.0, 1);
             $durationSeconds = (float) rtrim((string) $route['duration'], 's');
             $durationMinutes = max(1.0, round($durationSeconds / 60.0, 1));
+            $rawPolyline = $route['polyline']['encodedPolyline'] ?? null;
+            $encodedPolyline = is_string($rawPolyline) && $rawPolyline !== '' ? $rawPolyline : null;
 
             $result = new RouteEstimateResult(
                 distanceKm: $distanceKm,
                 durationMinutes: $durationMinutes,
                 metadata: ['provider' => 'google_routes_v2'],
+                encodedPolyline: $encodedPolyline,
             );
 
             Cache::put($cacheKey, $result, 900);

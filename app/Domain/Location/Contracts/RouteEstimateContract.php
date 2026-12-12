@@ -9,8 +9,12 @@ use App\Domain\Location\DTOs\RouteEstimateResult;
 
 interface RouteEstimateContract
 {
+    /**
+     * @param  array<int, LocationCoordinate>  $waypoints
+     */
     public function estimateRoute(
         LocationCoordinate $origin,
         LocationCoordinate $destination,
+        array $waypoints = [],
     ): ?RouteEstimateResult;
 }
