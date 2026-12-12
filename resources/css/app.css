@@ -169,6 +169,72 @@ h1:focus-visible {
   transform: translateY(0);
 }
 
+.site-utility-bar {
+  background: #070b1e;
+  color: #dbe4ff;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.site-utility-inner {
+  max-width: 82rem;
+  margin-inline: auto;
+  padding: 0.35rem var(--page-margin);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.site-utility-inner time {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-service-bar {
+  display: none;
+  background: var(--navy);
+  border-bottom: 1px solid #344279;
+}
+
+.mobile-service-bar a {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.6rem;
+  color: #e2e8f0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.mobile-service-bar a[aria-current="page"] {
+  background: var(--amber);
+  color: var(--navy);
+}
+
+@media (max-width: 52rem) {
+  .mobile-service-bar {
+    position: sticky;
+    top: 4.5rem;
+    z-index: 15;
+    display: flex;
+    gap: 0.3rem;
+    overflow-x: auto;
+    padding: 0.45rem var(--page-margin);
+    scrollbar-width: thin;
+  }
+
+  .site-utility-inner > span:first-child {
+    display: none;
+  }
+
+  .site-utility-inner {
+    justify-content: flex-end;
+  }
+}
+
 .site-header {
   position: sticky;
   inset-block-start: 0;

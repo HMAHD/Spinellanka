@@ -27,6 +27,18 @@ it('renders the public home page', function (): void {
         ->assertDontSee('Trustpilot');
 });
 
+it('styles the utility bar and responsive mobile service navigation', function (): void {
+    $css = (string) file_get_contents(resource_path('css/app.css'));
+
+    $this->assertMatchesRegularExpression('/\.site-utility-bar\s*\{[^}]*background\s*:/s', $css);
+    $this->assertMatchesRegularExpression('/\.site-utility-inner\s*\{[^}]*display\s*:\s*flex/s', $css);
+    $this->assertMatchesRegularExpression('/\.mobile-service-bar\s*\{[^}]*display\s*:\s*none/s', $css);
+    $this->assertMatchesRegularExpression(
+        '/@media\s*\(max-width:\s*52rem\)\s*\{.*?\.mobile-service-bar\s*\{[^}]*display\s*:\s*flex[^}]*overflow-x\s*:\s*auto/s',
+        $css,
+    );
+});
+
 it('carries a homepage service draft into the real booking form', function (string $service, array $draft, string $visible): void {
     $this->post(route('booking.start', ['service' => $service]), $draft)
         ->assertRedirect(route('booking.'.$service));

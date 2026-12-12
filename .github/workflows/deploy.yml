@@ -70,7 +70,7 @@ jobs:
           PHP_BIN="${CPANEL_PHP_BIN:-/usr/local/bin/ea-php83}"
 
           cat > /tmp/deploy-request.json <<JSON
-          {"release_id":"$RELEASE_ID","php_bin":"$PHP_BIN","requested_at":"$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+          {"release_id":"$RELEASE_ID","php_bin":"$PHP_BIN","target_environment":"staging","requested_at":"$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
           JSON
 
           mkdir -p ~/.ssh
