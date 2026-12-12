@@ -206,11 +206,11 @@
           <legend style="font-weight: 700; padding: 0 0.375rem;">Staff MFA Enforcement Policy</legend>
           <div style="display: flex; flex-direction: column; gap: 0.5rem;">
             <label style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
-              <input type="radio" name="mfa_policy" value="required" @checked(old('mfa_policy', $isProduction ? 'required' : 'optional') === 'required')>
+              <input type="radio" name="mfa_policy" value="required" @checked(old('mfa_policy', 'optional') === 'required')>
               <span>Required (Recommended for production &amp; public servers)</span>
             </label>
             <label style="display: flex; align-items: center; gap: 0.5rem;">
-              <input type="radio" name="mfa_policy" value="optional" @checked(old('mfa_policy', $isProduction ? 'required' : 'optional') === 'optional')>
+              <input type="radio" name="mfa_policy" value="optional" @checked(old('mfa_policy', 'optional') === 'optional')>
               <span>Optional (Intended only for isolated local development)</span>
             </label>
           </div>

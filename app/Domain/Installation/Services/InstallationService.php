@@ -279,9 +279,9 @@ class InstallationService
                 'site.timezone' => 'Asia/Colombo',
             ], $owner, 'installer.site_configured');
 
-            $mfaPolicy = (string) ($data['mfa_policy'] ?? (app()->isProduction() ? 'required' : 'optional'));
+            $mfaPolicy = (string) ($data['mfa_policy'] ?? 'optional');
             if (! in_array($mfaPolicy, ['required', 'optional', 'default'], true)) {
-                $mfaPolicy = app()->isProduction() ? 'required' : 'optional';
+                $mfaPolicy = 'optional';
             }
             $this->mfaPolicyService->updatePolicy($mfaPolicy, $owner, 'Initial site installation policy');
 

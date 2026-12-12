@@ -26,23 +26,17 @@ beforeEach(function (): void {
     $this->seed();
 });
 
-test('mfa policy defaults to required outside local and optional in local, while persisting owner-only audited overrides', function (): void {
+test('mfa policy defaults to optional in every environment, while persisting owner-only audited overrides', function (): void {
     $originalEnvironment = app()->environment();
     $policyService = app(MfaPolicyService::class);
     $panel = Filament::getPanel('admin');
 
     try {
-        app()->detectEnvironment(fn (): string => 'local');
-        expect($policyService->isMfaRequired())->toBeFalse()
-            ->and($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
-
-        app()->detectEnvironment(fn (): string => 'staging');
-        expect($policyService->isMfaRequired())->toBeFalse()
-            ->and($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
-
-        app()->detectEnvironment(fn (): string => 'production');
-        expect($policyService->isMfaRequired())->toBeTrue()
-            ->and($panel->isMultiFactorAuthenticationRequired())->toBeTrue();
+        foreach (['local', 'staging', 'production'] as $env) {
+            app()->detectEnvironment(fn (): string => $env);
+            expect($policyService->isMfaRequired())->toBeFalse()
+                ->and($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
+        }
     } finally {
         app()->detectEnvironment(fn (): string => $originalEnvironment);
     }
@@ -51,7 +45,7 @@ test('mfa policy defaults to required outside local and optional in local, while
     $staff->assignRole(Role::Staff->value);
     $staff->givePermissionTo(Permission::ConfigManage->value);
 
-    expect(fn () => $policyService->updatePolicy('optional', $staff, 'Non-owner attempt'))
+    expect(fn () => $policyService->updatePolicy('required', $staff, 'Non-owner attempt'))
         ->toThrow(AuthorizationException::class);
 
     $owner = User::factory()->create([
@@ -64,13 +58,34 @@ test('mfa policy defaults to required outside local and optional in local, while
     Livewire::actingAs($owner)
         ->test(ProviderSettings::class)
         ->callAction('configure_mfa_policy', data: [
-            'policy' => 'optional',
-            'reason' => 'Temporarily onboarding second owner during initial hardware setup.',
+            'policy' => 'required',
+            'reason' => 'Requiring authenticator apps for all active staff accounts.',
             'reauth_password' => 'WrongPassword!',
         ])
         ->assertHasActionErrors(['reauth_password']);
 
-    expect($policyService->isMfaRequired())->toBeTrue();
+    expect($policyService->isMfaRequired())->toBeFalse();
+
+    Livewire::actingAs($owner)
+        ->test(ProviderSettings::class)
+        ->callAction('configure_mfa_policy', data: [
+            'policy' => 'required',
+            'reason' => 'Requiring authenticator apps for all active staff accounts.',
+            'reauth_password' => 'OwnerStrongPass!2026',
+        ])
+        ->assertHasNoActionErrors();
+
+    expect($policyService->isMfaRequired())->toBeTrue()
+        ->and($panel->isMultiFactorAuthenticationRequired())->toBeTrue();
+
+    // Changing global policy never removes an enrolled user's TOTP secret or recovery codes
+    $owner->refresh();
+    expect($owner->app_authentication_secret)->toBe('EXISTING_OWNER_TOTP_SECRET')
+        ->and($owner->app_authentication_recovery_codes)->toBe(['REC-001', 'REC-002']);
+
+    $audit = AuditEvent::where('action', 'security.mfa_policy.updated')->latest('id')->first();
+    expect($audit)->not->toBeNull()
+        ->and($audit?->metadata['to'] ?? null)->toBe('required');
 
     Livewire::actingAs($owner)
         ->test(ProviderSettings::class)
@@ -81,17 +96,11 @@ test('mfa policy defaults to required outside local and optional in local, while
         ])
         ->assertHasNoActionErrors();
 
-    expect($policyService->isMfaRequired())->toBeFalse()
-        ->and($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
-
-    // Changing global policy never removes an enrolled user's TOTP secret or recovery codes
     $owner->refresh();
-    expect($owner->app_authentication_secret)->toBe('EXISTING_OWNER_TOTP_SECRET')
+    expect($policyService->isMfaRequired())->toBeFalse()
+        ->and($panel->isMultiFactorAuthenticationRequired())->toBeFalse()
+        ->and($owner->app_authentication_secret)->toBe('EXISTING_OWNER_TOTP_SECRET')
         ->and($owner->app_authentication_recovery_codes)->toBe(['REC-001', 'REC-002']);
-
-    $audit = AuditEvent::where('action', 'security.mfa_policy.updated')->latest('id')->first();
-    expect($audit)->not->toBeNull()
-        ->and($audit?->metadata['to'] ?? null)->toBe('optional');
 });
 
 test('disabling user mfa requires owner confirmation and reauth, wipes secret and recovery codes, revokes sessions, and audits', function (): void {
