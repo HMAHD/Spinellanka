@@ -8,6 +8,8 @@ use App\Domain\Booking\Enums\DealStatus;
 use App\Domain\Booking\Enums\PromotionDiscountType;
 use App\Domain\Booking\Enums\PromotionScope;
 use App\Domain\Booking\Enums\PromotionStatus;
+use App\Domain\Booking\Enums\ReviewSource;
+use App\Domain\Booking\Enums\ReviewStatus;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Catalog\Enums\DriverStatus;
 use App\Domain\Catalog\Enums\ExtraPricingType;
@@ -31,6 +33,7 @@ use App\Models\Driver;
 use App\Models\Extra;
 use App\Models\PricingRule;
 use App\Models\Promotion;
+use App\Models\Review;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleMedia;
@@ -602,6 +605,81 @@ class StagingSyntheticFixturesSeeder extends Seeder
             $siteSettings->saveGroup('payments', [
                 'payments.enabled_methods' => 'google_pay,apple_pay,paypal,stripe,paytm,bank_transfer,visa,mastercard,amex,lankaqr,cash_on_arrival',
             ], $stagingAdmin, 'staging.payments_seeded');
+        }
+
+        // 10. Featured traveler reviews across all four services (automatically excluded in production)
+        $reviewTime = Carbon::parse('2026-11-28 10:00:00', 'Asia/Colombo');
+        $featuredReviews = [
+            [
+                'traveler_name' => 'Charlotte Evans',
+                'traveler_country' => 'United Kingdom',
+                'service_type' => ServiceType::AirportPickup,
+                'source' => ReviewSource::Direct,
+                'rating' => 5,
+                'title' => 'Effortless midnight arrival at Bandaranaike Airport',
+                'review_text' => 'Our flight landed forty minutes behind schedule, yet our chauffeur was waiting at the arrivals hall with a welcome board and took us straight down the Southern Expressway to Galle.',
+                'display_order' => 1,
+                'days_ago' => 14,
+            ],
+            [
+                'traveler_name' => 'Lukas Weber',
+                'traveler_country' => 'Germany',
+                'service_type' => ServiceType::Ride,
+                'source' => ReviewSource::Google,
+                'rating' => 5,
+                'title' => 'Seamless multi-stop journey from Colombo to Ella',
+                'review_text' => 'Having a dedicated vehicle and chauffeur for our hill-country itinerary made stops in Kandy and tea estates effortless. Pricing matched the advance estimate down to the dollar.',
+                'display_order' => 2,
+                'days_ago' => 11,
+            ],
+            [
+                'traveler_name' => 'Hannah Mitchell',
+                'traveler_country' => 'Australia',
+                'service_type' => ServiceType::Rent,
+                'source' => ReviewSource::Direct,
+                'rating' => 5,
+                'title' => 'Well-maintained SUV and clear self-drive handover',
+                'review_text' => 'Pickup at the Colombo office took less than fifteen minutes, the inspection checklist was thorough, and the mileage allowance covered our entire week around the south coast.',
+                'display_order' => 3,
+                'days_ago' => 7,
+            ],
+            [
+                'traveler_name' => 'Daniel Tan',
+                'traveler_country' => 'Singapore',
+                'service_type' => ServiceType::AirportTransfer,
+                'source' => ReviewSource::Direct,
+                'rating' => 5,
+                'title' => 'Punctual early-morning departure transfer to CMB',
+                'review_text' => 'Spinellanka recommended the right pickup buffer from Kandy for our morning flight. The sedan arrived early, drove smoothly, and got us to check-in with plenty of time.',
+                'display_order' => 4,
+                'days_ago' => 4,
+            ],
+        ];
+
+        foreach ($featuredReviews as $item) {
+            $submittedAt = $reviewTime->copy()->subDays($item['days_ago']);
+
+            Review::query()->updateOrCreate(
+                [
+                    'traveler_name' => $item['traveler_name'],
+                    'service_type' => $item['service_type']->value,
+                ],
+                [
+                    'booking_id' => null,
+                    'traveler_country' => $item['traveler_country'],
+                    'rating' => $item['rating'],
+                    'title' => $item['title'],
+                    'review_text' => $item['review_text'],
+                    'source' => $item['source']->value,
+                    'status' => ReviewStatus::Published->value,
+                    'is_featured' => true,
+                    'verified_trip' => false,
+                    'is_sample' => false,
+                    'display_order' => $item['display_order'],
+                    'submitted_at' => $submittedAt,
+                    'moderated_at' => $submittedAt->copy()->addHours(4),
+                ],
+            );
         }
     }
 }

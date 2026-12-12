@@ -391,7 +391,9 @@ it('omits the public staging banner and seeds default staging admin, whatsapp, p
         ->assertSee('data-header-whatsapp', false)
         ->assertSee('images/fleet/fleet-sedan-axio.png', false)
         ->assertSee('images/chauffeurs/chauffeur-01.png', false)
-        ->assertSee('Payment options');
+        ->assertSee('Payment options')
+        ->assertSee('Charlotte Evans')
+        ->assertSee('data-review-card', false);
 
     $admin = User::query()->where('email', 'admin@gmail.com')->first();
     expect($admin)->not->toBeNull()
