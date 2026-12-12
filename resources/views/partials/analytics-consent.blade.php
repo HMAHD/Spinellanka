@@ -1,7 +1,10 @@
 @php
+  $runtimeAnalytics = app(\App\Domain\Settings\Services\RuntimeProviderConfig::class);
+  $analyticsProvider = $runtimeAnalytics->analyticsProvider();
+  $analyticsDomain = $runtimeAnalytics->plausibleDomain();
   $isPublicAnalyticsSurface =
-      config('services.analytics.provider') === 'plausible'
-      && filled(config('services.analytics.plausible_domain'))
+      $analyticsProvider === 'plausible'
+      && filled($analyticsDomain)
       && request()->route() !== null
       && request()->routeIs('home', 'services.*', 'fleet.*', 'how-it-works', 'help', 'contact', 'legal.*');
 @endphp
@@ -12,8 +15,8 @@
     id="analytics-consent-bar"
     role="region"
     aria-label="Analytics privacy choice"
-    data-analytics-domain="{{ config('services.analytics.plausible_domain') }}"
-    data-analytics-src="{{ config('services.analytics.plausible_script_url') }}"
+    data-analytics-domain="{{ $analyticsDomain }}"
+    data-analytics-src="{{ $runtimeAnalytics->plausibleScriptUrl() }}"
     hidden
   >
     <p class="analytics-consent-copy">

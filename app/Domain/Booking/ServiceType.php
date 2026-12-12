@@ -33,4 +33,29 @@ enum ServiceType: string
     {
         return $this !== self::Rent;
     }
+
+    /**
+     * Public presentation order aligned with approved marketplace redesign.
+     *
+     * @return array<int, self>
+     */
+    public static function displayOrder(): array
+    {
+        return [
+            self::Ride,
+            self::Rent,
+            self::AirportTransfer,
+            self::AirportPickup,
+        ];
+    }
+
+    public function bookingRouteName(): string
+    {
+        return match ($this) {
+            self::AirportPickup => 'booking.airport-pickup',
+            self::AirportTransfer => 'booking.airport-transfer',
+            self::Ride => 'booking.ride',
+            self::Rent => 'booking.rent',
+        };
+    }
 }

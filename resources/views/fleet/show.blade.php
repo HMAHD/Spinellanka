@@ -4,10 +4,19 @@
 @section('meta_description', 'Specifications and details for '.$vehicle->public_name.' ('.$vehicle->make.' '.$vehicle->model.'). Select this exact vehicle for transport in Sri Lanka.')
 
 @section('content')
+@php
+  $isSynthVehicle = ! app()->isProduction() && $vehicle->isSyntheticStagingRecord();
+@endphp
 <main id="main-content" class="content-page">
   <div class="content-stage">
     <header class="content-hero" aria-labelledby="page-title">
-      <a class="back-link" href="{{ route('fleet.index') }}">All vehicles</a>
+      <a class="back-link" href="{{ route('fleet.index') }}">&larr; All vehicles</a>
+      <div class="badge-row">
+        <span class="badge badge-service">{{ $vehicle->vehicle_type->getLabel() }}</span>
+        @if($isSynthVehicle)
+          <span class="badge badge-demo">Demo</span>
+        @endif
+      </div>
       <h1 id="page-title" tabindex="-1">{{ $vehicle->public_name }}</h1>
       <p class="content-lead">{{ $vehicle->make }} {{ $vehicle->model }} &bull; {{ $vehicle->year }} &bull; {{ $vehicle->vehicle_type->getLabel() }}</p>
     </header>
@@ -21,12 +30,12 @@
                 <img
                   src="{{ $media->getUrl() }}"
                   alt="{{ $media->alt_text }}"
-                  loading="{{ $loop->first ? 'eager' : 'lazy' }}"
+                  @if($loop->first) fetchpriority="high" @else loading="lazy" @endif
                   width="800"
                   height="530"
                 >
                 @if($media->alt_text)
-                  <figcaption class="sr-only">{{ $media->alt_text }}</figcaption>
+                  <figcaption class="visually-hidden">{{ $media->alt_text }}</figcaption>
                 @endif
               </figure>
             @endforeach
@@ -87,20 +96,17 @@
           <p class="section-hint">This vehicle is approved for the following advance-booked services:</p>
           <div class="service-tags" role="list" aria-label="Eligible services">
             @foreach($vehicle->eligibleServiceLabels() as $serviceLabel)
-              <span role="listitem">{{ $serviceLabel }}</span>
+              <span class="badge badge-service" role="listitem">{{ $serviceLabel }}</span>
             @endforeach
           </div>
         </section>
 
         <section class="vehicle-booking-notice" aria-labelledby="booking-notice-title">
-          <h2 id="booking-notice-title">Plan a journey</h2>
-          <p>Choose an eligible service and enter your travel details. You can select this exact vehicle if it is available for your dates.</p>
-          <div class="vehicle-booking-actions">
-            @if($vehicle->eligible_for_pickup)<a class="primary-action" href="{{ route('booking.airport-pickup') }}">Book airport pickup</a>@endif
-            @if($vehicle->eligible_for_transfer)<a class="primary-action" href="{{ route('booking.airport-transfer') }}">Book airport transfer</a>@endif
-            @if($vehicle->eligible_for_ride)<a class="primary-action" href="{{ route('booking.ride') }}">Book a ride</a>@endif
-            @if($vehicle->eligible_for_rent)<a class="primary-action" href="{{ route('booking.rent') }}">Book self-drive</a>@endif
-            <a class="text-action" href="{{ route('contact') }}">Ask our team</a>
+          <h2 id="booking-notice-title">Advance Request</h2>
+          <p>Select travel dates in Ride, Rent, Airport Transfer, or Airport Pickup to check live availability for {{ $vehicle->public_name }}, or contact our operations desk for tailored assistance.</p>
+          <div class="badge-row">
+            <a class="button" href="{{ route('home') }}#service-desk">Check availability by service</a>
+            <a class="button ghost" href="{{ route('contact') }}">Inquire about this vehicle</a>
           </div>
         </section>
       </div>
@@ -108,4 +114,3 @@
   </div>
 </main>
 @endsection
-

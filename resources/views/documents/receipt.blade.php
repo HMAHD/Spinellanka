@@ -193,16 +193,25 @@
   <div class="document-card">
     <div class="header-row">
       <div class="company-info">
-        <h1>{{ config('app.name', 'Spinellanka') }}</h1>
-        <p>Premium Island Mobility &amp; Chauffeured Tours</p>
-        @if(config('services.company.address'))
-          <p>{{ config('services.company.address') }}</p>
+        @php
+          $docBrandLogo = $brandMedia['brand.logo_light'] ?? null;
+          $docPhone = ($siteIdentity['contact']['phone'] ?? null) ?: config('services.company.support_phone');
+          $docEmail = ($siteIdentity['contact']['email'] ?? null) ?: config('services.company.support_email');
+          $docAddress = ($siteIdentity['contact']['address'] ?? null) ?: config('services.company.address');
+        @endphp
+        @if(($docBrandLogo['exists'] ?? false) && ! empty($docBrandLogo['url']))
+          <img src="{{ $docBrandLogo['url'] }}" alt="{{ $docBrandLogo['alt'] ?? 'Spinellanka' }}" style="max-height: 40px; width: auto; margin-bottom: 8px;">
         @endif
-        @if(config('services.company.support_phone') || config('services.company.support_email'))
+        <h1>{{ $siteIdentity['name'] ?? config('app.name', 'Spinellanka') }}</h1>
+        <p>{{ $siteIdentity['tagline'] ?? 'Premium Island Mobility & Chauffeured Tours' }}</p>
+        @if($docAddress)
+          <p>{{ $docAddress }}</p>
+        @endif
+        @if($docPhone || $docEmail)
           <p>
-            @if(config('services.company.support_phone')) Support: {{ config('services.company.support_phone') }} @endif
-            @if(config('services.company.support_phone') && config('services.company.support_email')) &bull; @endif
-            @if(config('services.company.support_email')) {{ config('services.company.support_email') }} @endif
+            @if($docPhone) Support: {{ $docPhone }} @endif
+            @if($docPhone && $docEmail) &bull; @endif
+            @if($docEmail) {{ $docEmail }} @endif
           </p>
         @endif
       </div>

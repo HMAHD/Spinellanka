@@ -1,217 +1,489 @@
 @extends('layouts.app')
 
-@section('title', 'Spinellanka — Transport planned before you arrive')
-@section('meta_description', 'Choose Airport Pickup, Airport Transfer, Ride, or Rent for an advance transport request in Sri Lanka.')
+@section('title', 'Spinellanka — Sri Lanka, driven around you')
+@section('meta_description', 'Advance-booked Ride, Rent, Airport Transfer, and Airport Pickup in Sri Lanka with exact vehicle selection and pending staff confirmation.')
 
 @section('content')
 @php
   $heroLeadDeal = isset($featuredDeals) ? $featuredDeals->first(fn ($d) => $d->isMediaApproved() && $d->image_path) : null;
-  $heroImage = $heroLeadDeal?->image_path ?? asset('images/hero-transport.webp');
+  $heroManaged = $brandMedia['hero.home'] ?? null;
+  $heroImage = $heroLeadDeal?->image_path
+    ? asset(ltrim((string) $heroLeadDeal->image_path, '/'))
+    : (($heroManaged['exists'] ?? false) ? $heroManaged['url'] : null);
+  $heroAlt = $heroLeadDeal?->image_alt ?? ($heroManaged['alt'] ?? 'Spinellanka executive vehicle travelling along a Sri Lankan coastal highway at dusk');
   $serviceArtwork = [
-    'airport_pickup' => asset('images/deal-airport-pickup.webp'),
-    'airport_transfer' => asset('images/deal-airport-transfer.webp'),
-    'ride' => asset('images/deal-ride.webp'),
-    'rent' => asset('images/deal-rent.webp'),
+    'ride' => ($brandMedia['service.ride']['url'] ?? asset('images/deal-ride.webp')),
+    'rent' => ($brandMedia['service.rent']['url'] ?? asset('images/deal-rent.webp')),
+    'airport_transfer' => ($brandMedia['service.airport_transfer']['url'] ?? asset('images/deal-airport-transfer.webp')),
+    'airport_pickup' => ($brandMedia['service.airport_pickup']['url'] ?? asset('images/deal-airport-pickup.webp')),
   ];
+  $serviceCtaLabels = [
+    'ride' => 'Book a Ride',
+    'rent' => 'Rent a Vehicle',
+    'airport_transfer' => 'Book Airport Transfer',
+    'airport_pickup' => 'Book Airport Pickup',
+  ];
+  $launcherConfig = [
+    'ride' => [
+      'title' => 'Ride — Chauffeured point-to-point or multi-stop',
+      'action' => route('booking.ride'),
+      'image' => $serviceArtwork['ride'],
+      'alt' => $brandMedia['service.ride']['alt'] ?? 'Dark navy touring sedan travelling on a Sri Lankan coastal highway',
+      'caption' => 'Chauffeured Ride · multi-stop and return leg planning',
+    ],
+    'rent' => [
+      'title' => 'Rent — Self-drive continuous 24h periods',
+      'action' => route('booking.rent'),
+      'image' => $serviceArtwork['rent'],
+      'alt' => $brandMedia['service.rent']['alt'] ?? 'Sri Lanka Southern Expressway winding through green hills',
+      'caption' => 'Self-drive Rent · exact unit chosen upfront, original documents checked at handover',
+    ],
+    'airport_transfer' => [
+      'title' => 'Airport Transfer — Departures to CMB, HRI & JAF',
+      'action' => route('booking.airport-transfer'),
+      'image' => $serviceArtwork['airport_transfer'],
+      'alt' => $brandMedia['service.airport_transfer']['alt'] ?? 'Luggage staged beside a Sri Lankan courtyard portico for morning departure',
+      'caption' => 'Airport Transfer · departure timing guidance & luggage fit check',
+    ],
+    'airport_pickup' => [
+      'title' => 'Airport Pickup — Arrivals with meet & greet',
+      'action' => route('booking.airport-pickup'),
+      'image' => $serviceArtwork['airport_pickup'],
+      'alt' => $brandMedia['service.airport_pickup']['alt'] ?? 'Bandaranaike International Airport terminal in Katunayake, Sri Lanka',
+      'caption' => 'Airport Pickup · flight context & optional name-board welcome',
+    ],
+  ];
+  $hasDeals = isset($catalogDeals) && $catalogDeals->isNotEmpty();
+  $hasPromotions = isset($featuredPromotions) && $featuredPromotions->isNotEmpty();
+  $hasFleet = isset($verifiedVehicles) && $verifiedVehicles->isNotEmpty();
+  $hasDrivers = isset($verifiedDrivers) && $verifiedDrivers->isNotEmpty();
+  $hasReviews = isset($featuredReviews) && $featuredReviews->isNotEmpty();
 @endphp
 
 <main id="main-content">
-  <section class="home-hero" aria-labelledby="page-title">
-    <img class="home-hero-background" src="{{ $heroImage }}" alt="" width="1280" height="720" fetchpriority="high" decoding="async">
-    <div class="home-hero-copy">
-      <h1 id="page-title" tabindex="-1">Transport planned ahead</h1>
-      <p>Choose your journey across Sri Lanka, then select the exact vehicle that suits your plans. Every request is reviewed by our team.</p>
-      <dl class="home-assurances" aria-label="How booking works">
-        <div><dt>Four ways to travel</dt><dd>Choose the right service for your trip</dd></div>
-        <div><dt>Exact vehicle</dt><dd>See the vehicle you request</dd></div>
-        <div><dt>Sri Lanka time</dt><dd>Plan around the local schedule</dd></div>
-        <div><dt>Staff reviewed</dt><dd>Pending until staff confirms</dd></div>
-      </dl>
-    </div>
-  </section>
+  <section class="surface" aria-labelledby="page-title">
+    <div class="marketplace-hero-shell" data-marketplace-hero>
+      <div class="marketplace-hero-frame">
+        <figure class="marketplace-hero-bg">
+          @if($heroImage)
+            <picture>
+              @if(! $heroLeadDeal && ! empty($heroManaged['avif_srcset']))
+                <source type="image/avif" srcset="{{ $heroManaged['avif_srcset'] }}" sizes="100vw">
+              @endif
+              @if(! $heroLeadDeal && ! empty($heroManaged['webp_srcset']))
+                <source type="image/webp" srcset="{{ $heroManaged['webp_srcset'] }}" sizes="100vw">
+              @endif
+              <img
+                id="home-hero-img"
+                src="{{ $heroImage }}"
+                alt="{{ $heroAlt }}"
+                width="1280"
+                height="720"
+                fetchpriority="high"
+                decoding="async"
+              >
+            </picture>
+          @endif
+          <div class="marketplace-hero-scrim" aria-hidden="true"></div>
+        </figure>
 
-  <section class="home-booking-hub" id="service-desk" aria-labelledby="services-title" data-service-hub>
-    <div class="home-hub-heading">
-      <div>
-        <span class="home-hub-kicker">Your journey begins here</span>
-        <h2 id="services-title">Choose your service</h2>
-      </div>
-      <p>Find the service that matches your trip. Add journey details on the next screen, where availability is checked against the exact fleet.</p>
-    </div>
-    <div class="home-hub-tabs" role="tablist" aria-label="Travel services">
-      @foreach(['ride', 'rent', 'airport_pickup', 'airport_transfer'] as $serviceKey)
-        @php $tabService = collect($services)->first(fn ($item) => $item->value === $serviceKey); @endphp
-        <button type="button" id="tab-{{ $serviceKey }}" role="tab" aria-controls="panel-{{ $serviceKey }}" aria-selected="{{ $serviceKey === 'ride' ? 'true' : 'false' }}" tabindex="{{ $serviceKey === 'ride' ? '0' : '-1' }}">{{ $tabService->label() }}</button>
-      @endforeach
-    </div>
-    @foreach(['ride', 'rent', 'airport_pickup', 'airport_transfer'] as $serviceKey)
-      @php
-        $panelService = collect($services)->first(fn ($item) => $item->value === $serviceKey);
-        $panelDeals = $dealsByService[$serviceKey] ?? collect();
-      @endphp
-      <div class="home-hub-panel" id="panel-{{ $serviceKey }}" role="tabpanel" aria-labelledby="tab-{{ $serviceKey }}" data-hub-panel @if($serviceKey !== 'ride') hidden @endif>
-        <div class="home-hub-workspace">
-          <div class="home-hub-intro">
-            <span class="home-hub-mode">{{ $panelService->includesDriver() ? 'With a driver' : 'Self-drive' }}</span>
-            <h3>{{ $panelService->label() }}</h3>
-            <p>{{ $panelService->summary() }}</p>
+        <div class="marketplace-hero-content">
+          <div class="marketplace-hero-headline">
+            <h1 id="page-title" tabindex="-1">Sri Lanka, driven around you.</h1>
+            <p class="home-hero-lead">Advance-booked Ride, Rent, Airport Transfer, and Airport Pickup across Sri Lanka — with one exact physical vehicle chosen upfront.</p>
           </div>
-          <form class="home-hub-search {{ $serviceKey === 'ride' ? 'has-three-fields' : '' }}" action="{{ route('booking.start', ['service' => str_replace('_', '-', $serviceKey)]) }}" method="POST" aria-label="Begin {{ $panelService->label() }} booking">
-            @csrf
-            @if($serviceKey === 'airport_pickup')
-              <label><span>Destination</span><input name="destination_text" type="text" maxlength="500" placeholder="Hotel or address" autocomplete="street-address"></label>
-              <label><span>Arrival date · Sri Lanka time</span><input name="arrival_date" type="date" min="{{ now('Asia/Colombo')->format('Y-m-d') }}"></label>
-            @elseif($serviceKey === 'airport_transfer')
-              <label><span>Pickup location</span><input name="origin_text" type="text" maxlength="500" placeholder="Hotel or address" autocomplete="street-address"></label>
-              <label><span>Departure date · Sri Lanka time</span><input name="departure_date" type="date" min="{{ now('Asia/Colombo')->format('Y-m-d') }}"></label>
-            @elseif($serviceKey === 'rent')
-              <label><span>Collection location</span><input name="pickup_location_text" type="text" maxlength="500" placeholder="Office, airport, or hotel" autocomplete="street-address"></label>
-              <label><span>Pickup date · Sri Lanka time</span><input name="pickup_date" type="date" min="{{ now('Asia/Colombo')->format('Y-m-d') }}"></label>
-            @else
-              <label><span>Pickup location</span><input name="origin_text" type="text" maxlength="500" placeholder="Hotel or address" autocomplete="street-address"></label>
-              <label><span>Destination</span><input name="destination_text" type="text" maxlength="500" placeholder="Where are you going?" autocomplete="street-address"></label>
-              <label><span>Pickup date · Sri Lanka time</span><input name="pickup_date" type="date" min="{{ now('Asia/Colombo')->format('Y-m-d') }}"></label>
-            @endif
-            <button class="primary-action" type="submit">Continue <span aria-hidden="true">&rarr;</span></button>
-          </form>
-          <p class="home-hub-note">Advance booking &middot; Exact vehicle selection &middot; Pending staff confirmation</p>
-        </div>
-        @if($panelDeals->isNotEmpty())
-          <div class="home-hub-deals">
-            <div class="band-header"><h3>Packages for {{ $panelService->label() }}</h3><a class="text-action" href="{{ route('deals.index', ['service' => $serviceKey]) }}">View all packages &rarr;</a></div>
-            <div class="deals-grid">
-              @foreach($panelDeals as $deal)
-                @include('partials.deal-card', ['deal' => $deal, 'fallbackArt' => $serviceArtwork[$serviceKey]])
+
+          <div class="hero-switcher-wrap">
+            <p class="hero-switcher-label">Choose a service for quick trip search</p>
+            <div
+              class="hero-service-switcher"
+              role="group"
+              aria-label="Choose a service"
+              data-hero-switcher
+              data-launcher-config="{{ json_encode($launcherConfig, JSON_THROW_ON_ERROR) }}"
+            >
+              @foreach($services as $service)
+                <button
+                  class="hero-service-btn"
+                  type="button"
+                  data-hero-service="{{ $service->value }}"
+                  aria-pressed="{{ $service->value === 'ride' ? 'true' : 'false' }}"
+                >{{ $service->label() }}</button>
               @endforeach
             </div>
           </div>
-        @endif
-      </div>
-    @endforeach
-    <noscript>
-      <nav class="home-hub-no-js" aria-label="Other booking services">
-        @foreach($services as $service)
-          <a href="{{ route('booking.'.str_replace('_', '-', $service->value)) }}">Book {{ $service->label() }}</a>
-        @endforeach
-      </nav>
-    </noscript>
-  </section>
 
-  <section class="home-fleet" aria-labelledby="home-fleet-title">
-    <header class="section-intro"><h2 id="home-fleet-title">Choose your vehicle</h2><p>Explore the exact vehicles available in our verified fleet. Booking availability depends on your service and dates.</p></header>
-    @if($featuredVehicles->isNotEmpty())
-      <div class="fleet-grid">
-        @foreach($featuredVehicles as $vehicle)
-          <article class="fleet-card">
-            @if($vehicle->publicApprovedMedia->isNotEmpty())
-              <img class="fleet-card-media" src="{{ $vehicle->publicApprovedMedia->first()->getUrl() }}" alt="{{ $vehicle->publicApprovedMedia->first()->alt_text }}" width="640" height="420" loading="lazy">
-            @else
-              <div class="fleet-card-media fleet-media-empty">Approved photography pending</div>
+          <div id="home-hero-caption" class="hero-caption-line">
+            <span>Chauffeured Ride &middot; multi-stop and return leg planning</span>
+          </div>
+        </div>
+      </div>
+
+      <section id="home-launcher" class="hero-launcher" data-booking-launcher aria-label="Quick trip launcher">
+        <form id="home-launcher-form" method="GET" action="{{ route('booking.ride') }}">
+          <div class="badge-row">
+            @if(! empty($isStagingSynthetic))
+              <span class="badge badge-demo">Demo prefill</span>
             @endif
-            <h3><a class="fleet-title-link" href="{{ route('fleet.show', $vehicle) }}">{{ $vehicle->public_name }}</a></h3>
-            <div class="fleet-card-body"><p>{{ $vehicle->passenger_capacity }} passengers &middot; {{ $vehicle->luggage_capacity }} bags</p></div>
-            <footer class="fleet-card-footer"><a class="text-action" href="{{ route('fleet.show', $vehicle) }}">Inspect vehicle &rarr;</a></footer>
-          </article>
-        @endforeach
-      </div>
-    @else
-      <p class="home-fleet-empty">Fleet details will appear once vehicle records and photography are verified.</p>
-    @endif
-    <a class="text-action" href="{{ route('fleet.index') }}">Explore the fleet &rarr;</a>
-  </section>
-
-  <section class="request-process" id="process" aria-labelledby="process-title">
-    <header class="section-intro section-intro-on-dark" data-reveal>
-      <h2 id="process-title">A clear request process</h2>
-      <p>Pricing, availability, and booking actions arrive only with verified fleet and provider data.</p>
-    </header>
-
-    <ol class="process-steps" data-reveal>
-      <li>
-        <strong>Choose a service</strong>
-        <span>Start with the travel need that matches your plan.</span>
-      </li>
-      <li>
-        <strong>Select an exact vehicle</strong>
-        <span>Review the vehicle and estimate before submitting.</span>
-      </li>
-      <li>
-        <strong>Send your request</strong>
-        <span>Share the traveler details for staff review.</span>
-      </li>
-      <li>
-        <strong>Get confirmation</strong>
-        <span>Staff checks availability and confirms your request.</span>
-      </li>
-    </ol>
-  </section>
-
-  @if(isset($featuredReviews) && $featuredReviews->isNotEmpty())
-    <section class="home-verified-reviews" aria-labelledby="reviews-section-title">
-      <header class="section-intro-centered" data-reveal>
-        <p class="home-review-label">Reviews from completed journeys</p>
-        <h2 id="reviews-section-title">Traveler Experiences</h2>
-        <p>Authentic feedback from international guests who completed verified chauffeured and self-drive bookings with us.</p>
-      </header>
-
-      <div class="reviews-grid">
-        @foreach($featuredReviews as $review)
-          <article class="review-card" data-reveal>
-            <div>
-              <div class="review-card-top">
-                <div class="review-stars" aria-label="{{ $review->rating }} out of 5 stars">
-                  @for($i = 0; $i < $review->rating; $i++)&#9733;@endfor
-                </div>
-                <span class="review-verified-badge">
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <path d="M8 1.5L13.5 3.7V7.8C13.5 11.1 11.2 13.7 8 14.5C4.8 13.7 2.5 11.1 2.5 7.8V3.7L8 1.5Z"/>
-                    <path d="M5.7 8.1L7.3 9.7L10.5 6.4" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                  Verified Journey
-                </span>
-              </div>
-
-              @if($review->title)
-                <h3 class="review-title">&ldquo;{{ $review->title }}&rdquo;</h3>
-              @endif
-
-              <p class="review-quote">{{ $review->review_text }}</p>
+            <strong id="launcher-service-title" class="launcher-service-heading">{{ $launcherConfig['ride']['title'] }}</strong>
+            <span class="help-inline">Carries your route &amp; dates straight into live vehicle availability.</span>
+          </div>
+          <div id="launcher-fields" class="launcher-form-grid">
+            <div class="launcher-field">
+              <label for="launch-ride-origin">Pickup location</label>
+              <input id="launch-ride-origin" name="origin" type="text" placeholder="e.g. Colombo Fort" autocomplete="street-address">
             </div>
+            <div class="launcher-field">
+              <label for="launch-ride-destination">Destination</label>
+              <input id="launch-ride-destination" name="destination" type="text" placeholder="e.g. Galle Fort" autocomplete="street-address">
+            </div>
+            <div class="launcher-field">
+              <label for="launch-ride-date">Travel date</label>
+              <input id="launch-ride-date" name="date" type="date" min="{{ now('Asia/Colombo')->format('Y-m-d') }}">
+            </div>
+            <button type="submit" class="button">Check Available Vehicles</button>
+          </div>
+          <noscript>
+            <div class="badge-row launcher-noscript-links">
+              <span>Other services:</span>
+              @foreach($services as $service)
+                @if($service->value !== 'ride')
+                  <a class="button ghost" href="{{ route($service->bookingRouteName()) }}">{{ $serviceCtaLabels[$service->value] ?? $service->label() }}</a>
+                @endif
+              @endforeach
+            </div>
+          </noscript>
+        </form>
+        <p id="launcher-live" class="visually-hidden" role="status" aria-live="polite"></p>
+      </section>
+    </div>
 
-            <footer class="review-card-footer">
-              <div>
-                <div class="review-author">{{ $review->traveler_name }}</div>
-                @if($review->traveler_country)
-                  <div class="review-country">{{ $review->traveler_country }}</div>
+    <section id="service-desk" class="section" aria-labelledby="services-title">
+      <div class="section-head">
+        <div>
+          <h2 id="services-title">Four ways to travel Sri Lanka in advance.</h2>
+          <p class="section-subnote">Chauffeured transfers, multi-stop tours, or self-drive hire</p>
+        </div>
+        <p class="section-lead">Choose your service below and enter travel dates to inspect real vehicle availability, exact units, and itemized estimates.</p>
+      </div>
+
+      <div class="service-desk-rows" data-reveal>
+        @foreach($services as $service)
+          @php
+            $serviceSlot = $brandMedia['service.'.$service->value] ?? null;
+            $artSrc = ($serviceSlot['exists'] ?? false) ? $serviceSlot['url'] : ($serviceArtwork[$service->value] ?? asset('images/hero-transport.webp'));
+            $matchingDeals = $dealsByService[$service->value] ?? collect();
+          @endphp
+          <article class="service-desk-row">
+            <div class="service-desk-media">
+              @if($artSrc)
+                <picture>
+                  @if(! empty($serviceSlot['avif_srcset']))
+                    <source type="image/avif" srcset="{{ $serviceSlot['avif_srcset'] }}" sizes="(min-width: 64rem) 24vw, 100vw">
+                  @endif
+                  @if(! empty($serviceSlot['webp_srcset']))
+                    <source type="image/webp" srcset="{{ $serviceSlot['webp_srcset'] }}" sizes="(min-width: 64rem) 24vw, 100vw">
+                  @endif
+                  <img
+                    src="{{ $artSrc }}"
+                    alt="{{ $serviceSlot['alt'] ?? ($service->label() . ' service in Sri Lanka') }}"
+                    width="{{ $serviceSlot['width'] ?? 640 }}"
+                    height="{{ $serviceSlot['height'] ?? 400 }}"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </picture>
+              @else
+                <div class="deal-media-fallback"><span class="fallback-badge">{{ $service->label() }}</span></div>
+              @endif
+            </div>
+            <div class="service-desk-body">
+              <div class="badge-row">
+                <span class="badge badge-service">{{ $service->includesDriver() ? 'Chauffeur included' : 'Self-drive · no chauffeur' }}</span>
+                @if($matchingDeals->isNotEmpty())
+                  <span class="badge badge-saving">{{ $matchingDeals->count() }} {{ \Illuminate\Support\Str::plural('package', $matchingDeals->count()) }}</span>
                 @endif
               </div>
-              @if($review->service_type)
-                <span class="review-service-label">{{ $review->service_type->label() }}</span>
-              @endif
-            </footer>
+              <h3>{{ $service->label() }}</h3>
+              <p>{{ $service->summary() }}</p>
+              <a class="button" href="{{ route('services.show', ['service' => $service->value]) }}">{{ $serviceCtaLabels[$service->value] ?? $service->label() }}</a>
+            </div>
           </article>
         @endforeach
       </div>
     </section>
-  @endif
 
-  <section class="home-faq" aria-labelledby="home-faq-title">
-    <div><h2 id="home-faq-title">A few useful answers</h2><p>Plan with a clear understanding of what happens after you submit a request.</p><a class="text-action" href="{{ route('help') }}">All help topics &rarr;</a></div>
-    <div class="home-faq-list">
-      <details><summary>Is my request confirmed immediately?</summary><p>No. Our team checks availability and confirms your request after reviewing the details.</p></details>
-      <details><summary>Can I choose a specific vehicle?</summary><p>Yes. You choose one exact available vehicle during the booking process.</p></details>
-      <details><summary>Which time zone should I use?</summary><p>Enter travel dates and times in Sri Lanka time (Asia/Colombo).</p></details>
-      <details><summary>Do I need an account?</summary><p>No. You receive a private link to manage your request.</p></details>
-    </div>
-  </section>
+    @if($hasDeals)
+      <section id="packages" class="section" aria-labelledby="packages-title">
+        <div class="section-head">
+          <div>
+            <h2 id="packages-title">Curated Deals &amp; Packages</h2>
+            <p class="section-subnote">Published packages across all active services</p>
+          </div>
+          <p>Packages pre-fill your route and guest counts cleanly. Live schedule suitability, exact vehicle selection, and staff confirmation govern every booking.</p>
+        </div>
 
-  <section class="home-closing" aria-labelledby="closing-title" data-reveal>
-    <div>
-      <h2 id="closing-title">Start with the journey</h2>
-      <p>No price or vehicle detail appears until verified data is available.</p>
-    </div>
-    <a class="primary-action" href="#service-desk">Choose your service</a>
+        <div class="catalog-toolbar">
+          <div class="filter-chips" role="group" aria-label="Filter curated packages by service" data-package-filter-group>
+            <button class="chip-btn" type="button" data-package-filter="all" aria-pressed="true">All</button>
+            @foreach($services as $service)
+              <button class="chip-btn" type="button" data-package-filter="{{ $service->value }}" aria-pressed="false">{{ $service->label() }}</button>
+            @endforeach
+          </div>
+          <div class="catalog-meta-right">
+            <p id="home-package-count" class="live-count" role="status" aria-live="polite" data-total-count="{{ $catalogDeals->count() }}">
+              Showing {{ $catalogDeals->count() }} of {{ $catalogDeals->count() }} {{ \Illuminate\Support\Str::plural('package', $catalogDeals->count()) }}
+            </p>
+            <a class="text-link" href="{{ route('deals.index') }}">All Curated Deals &rsaquo;</a>
+          </div>
+        </div>
+
+        <div id="home-package-grid" class="package-grid">
+          @foreach($catalogDeals as $deal)
+            @include('partials.package-card', ['deal' => $deal, 'headingTag' => 'h3'])
+          @endforeach
+        </div>
+
+        @if(isset($fxBasis) && $fxBasis !== null)
+          <p class="fx-note">
+            Approximation rate basis: US$1 &approx; LKR {{ number_format((float) $fxBasis->rate, 2) }}
+            @if(! empty($isStagingSynthetic))
+              (Staging synthetic rate basis &bull; not live FX)
+            @elseif(! empty($fxBasis->source_note))
+              ({{ $fxBasis->source_note }})
+            @endif
+          </p>
+        @endif
+      </section>
+    @endif
+
+    @if($hasPromotions)
+      <section id="promotions" class="section" aria-labelledby="offers-title">
+        <div class="section-head">
+          <div>
+            <h2 id="offers-title">Featured Promotions</h2>
+            <p class="section-subnote">Active non-stacking offers with explicit rules</p>
+          </div>
+          <p>Promotions never stack automatically. Each offer shows its exact adjustment, active Asia/Colombo window, and eligible packages.</p>
+        </div>
+
+        <div class="offer-field" data-reveal>
+          @foreach($featuredPromotions as $promotion)
+            @include('partials.promotion-card', ['promotion' => $promotion])
+          @endforeach
+        </div>
+      </section>
+    @endif
+
+    <section id="destinations" class="section" aria-labelledby="destinations-title">
+      <div class="section-head">
+        <div>
+          <h2 id="destinations-title">Explore Sri Lankan routes.</h2>
+          <p class="section-subnote">Openly licensed Sri Lankan photography &bull; direct Ride destination prefill</p>
+        </div>
+        <p>Select any destination below to open Ride with your destination prefilled, ready for pickup origin, stopovers, and travel date selection.</p>
+      </div>
+
+      <div class="destination-grid" data-reveal>
+        @foreach($destinations as $dest)
+          <article class="destination-tile">
+            <div class="destination-media">
+              @if(! empty($dest['exists']) && ! empty($dest['image']))
+                <picture>
+                  @if(! empty($dest['avif_srcset']))
+                    <source type="image/avif" srcset="{{ $dest['avif_srcset'] }}" sizes="(max-width: 767px) 100vw, 420px">
+                  @endif
+                  @if(! empty($dest['webp_srcset']))
+                    <source type="image/webp" srcset="{{ $dest['webp_srcset'] }}" sizes="(max-width: 767px) 100vw, 420px">
+                  @endif
+                  <img
+                    src="{{ $dest['image'] }}"
+                    alt="{{ $dest['alt'] }}"
+                    width="1200"
+                    height="800"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </picture>
+              @else
+                <div class="deal-media-fallback"><span class="fallback-badge">{{ $dest['name'] }}</span></div>
+              @endif
+            </div>
+            <div class="destination-tile-bar">
+              <div>
+                <h3>{{ $dest['name'] }}</h3>
+                <p>{{ $dest['region'] }}</p>
+              </div>
+              <a class="button" href="{{ route('booking.ride', ['destination' => $dest['name']]) }}">Prefill Ride</a>
+            </div>
+          </article>
+        @endforeach
+      </div>
+    </section>
+
+    @if($hasFleet)
+      <section id="fleet" class="section" aria-labelledby="fleet-title">
+        <div class="section-head">
+          <div>
+            <h2 id="fleet-title">Exact verified fleet units.</h2>
+            <p class="section-subnote">Browse real fleet specifications before checking travel-date availability</p>
+          </div>
+          <p>Spinellanka matches your trip to individual physical vehicles checked against schedule conflicts, maintenance windows, and turnaround buffers.</p>
+        </div>
+
+        <div class="fleet-directory-rows" data-reveal>
+          @foreach($verifiedVehicles as $vehicle)
+            @php
+              $approvedPhoto = $vehicle->publicApprovedMedia->first();
+              $isSynthVehicle = ! app()->isProduction() && $vehicle->isSyntheticStagingRecord();
+            @endphp
+            <article class="fleet-directory-row">
+              <div class="vehicle-visual">
+                @if($approvedPhoto)
+                  <img
+                    src="{{ $approvedPhoto->getUrl() }}"
+                    alt="{{ $approvedPhoto->alt_text }}"
+                    width="640"
+                    height="320"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                @else
+                  <div class="deal-media-fallback">
+                    <span class="fallback-badge">{{ $vehicle->vehicle_type->getLabel() }} &bull; Photo pending approval</span>
+                  </div>
+                @endif
+              </div>
+              <div class="vehicle-card-body">
+                <div class="badge-row">
+                  <span class="badge badge-service">{{ $vehicle->vehicle_type->getLabel() }}</span>
+                  @if($isSynthVehicle)
+                    <span class="badge badge-demo">Demo</span>
+                  @endif
+                </div>
+                <h3>{{ $vehicle->public_name }}</h3>
+                <ul class="vehicle-facts">
+                  <li>{{ $vehicle->passenger_capacity }} passengers</li>
+                  <li>{{ $vehicle->luggage_capacity }} luggage</li>
+                  <li>{{ $vehicle->transmission->getLabel() }}</li>
+                  <li>{{ $vehicle->has_ac ? 'Air conditioned' : 'Standard cabin' }}</li>
+                </ul>
+                <a class="button ghost" href="{{ route('fleet.show', $vehicle) }}">View unit details</a>
+              </div>
+            </article>
+          @endforeach
+        </div>
+
+        <div class="show-more-wrap">
+          <a class="button secondary" href="{{ route('fleet.index') }}">Explore full fleet directory</a>
+        </div>
+      </section>
+    @endif
+
+    @if($hasDrivers)
+      <section id="chauffeurs" class="section" aria-labelledby="drivers-title">
+        <div class="section-head">
+          <div>
+            <h2 id="drivers-title">Meet Our Chauffeurs</h2>
+            <p class="section-subnote">Permanent chauffeurs tied to chauffeured fleet units</p>
+          </div>
+          <p>Chauffeured services assign the dedicated driver linked to your selected vehicle. Verified driver names and trust facts appear directly from our operations roster.</p>
+        </div>
+
+        <div class="driver-strip" data-reveal>
+          @foreach($verifiedDrivers as $driver)
+            @php
+              $isSynthDriver = ! app()->isProduction() && $driver->isSyntheticStagingRecord();
+              $initials = collect(explode(' ', trim((string) $driver->public_name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+            @endphp
+            <article class="driver-row">
+              <div class="driver-portrait">
+                @if($driver->portrait_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($driver->portrait_path))
+                  <img
+                    src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($driver->portrait_path) }}"
+                    alt="{{ $driver->public_name }}"
+                    width="88"
+                    height="88"
+                    loading="lazy"
+                  >
+                @else
+                  <div class="driver-monogram" aria-hidden="true">{{ $initials !== '' ? $initials : 'SL' }}</div>
+                @endif
+              </div>
+              <div class="driver-row-body">
+                <div class="badge-row">
+                  <span class="badge badge-service">Chauffeur</span>
+                  @if($isSynthDriver)
+                    <span class="badge badge-demo">Demo</span>
+                  @endif
+                </div>
+                <h3>{{ $driver->public_name }}</h3>
+                @if(is_array($driver->public_trust_facts) && count($driver->public_trust_facts) > 0)
+                  <ul class="fact-list">
+                    @foreach(array_slice($driver->public_trust_facts, 0, 3) as $fact)
+                      <li>{{ $fact }}</li>
+                    @endforeach
+                  </ul>
+                @else
+                  <p>Assigned to verified Spinellanka chauffeured vehicles.</p>
+                @endif
+              </div>
+            </article>
+          @endforeach
+        </div>
+      </section>
+    @endif
+
+    <section id="process" class="section" aria-labelledby="process-title">
+      <div class="process-field" data-reveal>
+        <div>
+          <h2 id="process-title">How every request moves</h2>
+          <p class="process-lead">Search availability first, hold one exact vehicle for 15 minutes, and await staff confirmation.</p>
+          <details class="policy-disclosure">
+            <summary>Booking &amp; confirmation policy</summary>
+            <p class="policy-disclosure-body">All bookings require advance notice in Asia/Colombo time. Self-drive renters present original passport, licence, and IDP at handover. Every request remains pending until staff confirm via your private link.</p>
+          </details>
+        </div>
+        <ol class="process-steps">
+          <li>
+            <strong>1. Search &amp; route</strong>
+            <span>Set pickup, dates, passengers, and luggage in Sri Lanka time (Asia/Colombo).</span>
+          </li>
+          <li>
+            <strong>2. Choose exact unit</strong>
+            <span>Compare eligible physical vehicles with maintenance and turnaround checks.</span>
+          </li>
+          <li>
+            <strong>3. Hold for 15 min</strong>
+            <span>Reserve the chosen unit temporarily while entering details, or release anytime.</span>
+          </li>
+          <li>
+            <strong>4. Staff confirm</strong>
+            <span>Operations reviews your request and confirms via private tracking link.</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    @include('partials.reviews-section', [
+      'reviews' => $featuredReviews ?? collect(),
+      'sectionTitle' => 'Traveler Experiences',
+      'sectionIntro' => 'Feedback from verified Sri Lanka trips — clearly marked Sample in preview.',
+    ])
+
+    <section class="home-closing" aria-labelledby="closing-title" data-reveal>
+      <div>
+        <h2 id="closing-title">Start with the journey</h2>
+        <p>Select your service above or check real vehicle availability for your travel dates.</p>
+      </div>
+      <div class="badge-row">
+        <a class="button" href="#service-desk">Choose your service</a>
+        <a class="button secondary" href="{{ route('how-it-works') }}">How requests work</a>
+      </div>
+    </section>
   </section>
 
 </main>
+
+@include('partials.package-dialog')
 @endsection
