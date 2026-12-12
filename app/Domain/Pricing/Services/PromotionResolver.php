@@ -101,6 +101,12 @@ class PromotionResolver
     ): ?PromotionResolutionResult {
         $query = Promotion::query()
             ->where('status', PromotionStatus::Active)
+            ->excludeSyntheticInProduction()
+            ->when(app()->isProduction(), function (Builder $prodQuery): void {
+                $prodQuery->where(function (Builder $q): void {
+                    $q->where('is_sample', false)->orWhereNotNull('verified_at');
+                });
+            })
             ->where('scope', $scope)
             ->where(function (Builder $sub) use ($date): void {
                 $sub->whereNull('starts_at')->orWhere('starts_at', '<=', $date);
@@ -147,6 +153,10 @@ class PromotionResolver
         Carbon $date,
         string $currency
     ): bool {
+        if (app()->isProduction() && ($promotion->isSyntheticStagingRecord() || $promotion->isSampleUnverified())) {
+            return false;
+        }
+
         if ($promotion->status !== PromotionStatus::Active) {
             return false;
         }

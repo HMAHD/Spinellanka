@@ -194,7 +194,9 @@ class DriverAssignmentService
             ->first();
 
         if ($tempAssignment && $tempAssignment->driver instanceof Driver && $tempAssignment->driver->status === DriverStatus::Active) {
-            return $tempAssignment->driver;
+            if (! (app()->isProduction() && $tempAssignment->driver->isSyntheticStagingRecord())) {
+                return $tempAssignment->driver;
+            }
         }
 
         // Precedence 2: Base permanent tied driver
@@ -209,7 +211,9 @@ class DriverAssignmentService
             ->first();
 
         if ($permAssignment && $permAssignment->driver instanceof Driver && $permAssignment->driver->status === DriverStatus::Active) {
-            return $permAssignment->driver;
+            if (! (app()->isProduction() && $permAssignment->driver->isSyntheticStagingRecord())) {
+                return $permAssignment->driver;
+            }
         }
 
         return null;

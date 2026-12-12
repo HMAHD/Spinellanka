@@ -28,17 +28,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Carbon|null $image_approved_at
  * @property DealStatus $status
  * @property bool $is_featured
+ * @property bool $is_sample
  * @property int $priority
  * @property Carbon|null $published_at
  * @property Carbon|null $expires_at
+ * @property Carbon|null $verified_at
  * @property int|null $promotion_id
  * @property int|null $created_by_user_id
  * @property int|null $updated_by_user_id
+ * @property int|null $verified_by_user_id
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Promotion|null $promotion
  * @property-read User|null $createdBy
  * @property-read User|null $updatedBy
+ * @property-read User|null $verifiedBy
  */
 class Deal extends Model
 {
@@ -54,10 +58,12 @@ class Deal extends Model
             'preset_payload' => 'array',
             'status' => DealStatus::class,
             'is_featured' => 'boolean',
+            'is_sample' => 'boolean',
             'priority' => 'integer',
             'image_approved_at' => 'datetime',
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
@@ -83,6 +89,19 @@ class Deal extends Model
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by_user_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by_user_id');
+    }
+
+    public function isSampleUnverified(): bool
+    {
+        return (bool) $this->is_sample && $this->verified_at === null;
     }
 
     public function isMediaApproved(): bool
@@ -133,5 +152,22 @@ class Deal extends Model
     {
         $val = $service instanceof ServiceType ? $service->value : $service;
         $query->where('service_type', $val);
+    }
+
+    public function isSyntheticStagingRecord(): bool
+    {
+        return str_starts_with((string) $this->slug, 'synth-');
+    }
+
+    /**
+     * Exclude synthetic staging deals whenever running in production.
+     *
+     * @param  Builder<Deal>  $query
+     */
+    public function scopeExcludeSyntheticInProduction(Builder $query): void
+    {
+        if (app()->isProduction()) {
+            $query->where('slug', 'not like', 'synth-%');
+        }
     }
 }
