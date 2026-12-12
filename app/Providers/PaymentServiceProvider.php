@@ -10,6 +10,7 @@ use App\Domain\Payment\Adapters\PayHereHostedPaymentGateway;
 use App\Domain\Payment\Adapters\PayHereWebhookVerifier;
 use App\Domain\Payment\Contracts\HostedPaymentGatewayInterface;
 use App\Domain\Payment\Contracts\PaymentWebhookVerifierInterface;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use Illuminate\Support\ServiceProvider;
 
 class PaymentServiceProvider extends ServiceProvider
@@ -25,7 +26,7 @@ class PaymentServiceProvider extends ServiceProvider
         $this->app->singleton(PayHereWebhookVerifier::class, fn () => new PayHereWebhookVerifier);
 
         $this->app->bind(HostedPaymentGatewayInterface::class, function ($app) {
-            $gateway = config('services.payment.gateway', 'fake');
+            $gateway = $app->make(RuntimeProviderConfig::class)->paymentGateway();
 
             return match ($gateway) {
                 'payhere' => $app->make(PayHereHostedPaymentGateway::class),
@@ -34,7 +35,7 @@ class PaymentServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(PaymentWebhookVerifierInterface::class, function ($app) {
-            $gateway = config('services.payment.gateway', 'fake');
+            $gateway = $app->make(RuntimeProviderConfig::class)->paymentGateway();
 
             return match ($gateway) {
                 'payhere' => $app->make(PayHereWebhookVerifier::class),

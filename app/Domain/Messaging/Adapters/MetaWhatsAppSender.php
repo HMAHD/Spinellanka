@@ -8,6 +8,7 @@ use App\Domain\Messaging\Contracts\WhatsAppSender;
 use App\Domain\Messaging\DTOs\DeliveryResult;
 use App\Domain\Messaging\DTOs\WhatsAppMessage;
 use App\Domain\Messaging\Services\TemplateParameterMapper;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -32,11 +33,12 @@ class MetaWhatsAppSender implements WhatsAppSender
     public function __construct(
         ?string $phoneNumberId = null,
         ?string $systemUserToken = null,
-        string $apiVersion = 'v21.0',
+        ?string $apiVersion = null,
     ) {
-        $this->phoneNumberId = $phoneNumberId ?? config('services.meta_whatsapp.phone_number_id');
-        $this->systemUserToken = $systemUserToken ?? config('services.meta_whatsapp.system_user_token');
-        $this->apiVersion = $apiVersion;
+        $runtime = app(RuntimeProviderConfig::class);
+        $this->phoneNumberId = $phoneNumberId ?? $runtime->metaWhatsappPhoneNumberId();
+        $this->systemUserToken = $systemUserToken ?? $runtime->metaWhatsappSystemUserToken();
+        $this->apiVersion = $apiVersion ?? $runtime->metaWhatsappApiVersion();
     }
 
     public function send(WhatsAppMessage $message): DeliveryResult

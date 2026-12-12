@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Operations\Services;
 
 use App\Domain\Configuration\Enums\PackageClassification;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Models\ConfigurationSnapshot;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\Schema;
@@ -18,26 +19,42 @@ class ProviderReadinessService
      */
     public function evaluateAll(): array
     {
-        $mapsProvider = (string) config('services.maps.provider', '');
-        $mapsKeySet = filled(config('services.maps.key'));
+        $runtime = app(RuntimeProviderConfig::class);
+        $mapsProvider = $runtime->mapsProvider();
+        $mapsKeySet = filled($runtime->mapsKey());
 
-        $whatsappProvider = (string) config('services.whatsapp.provider', 'fake');
-        $metaPhoneSet = filled(config('services.meta_whatsapp.phone_number_id'));
-        $metaTokenSet = filled(config('services.meta_whatsapp.system_user_token'));
+        $tileConfig = $this->resolveMapTileConfig();
+        $tileState = match (true) {
+            $tileConfig['provider'] === 'osm_standard' && filled($tileConfig['url']) => 'Best-effort Fallback (No SLA)',
+            $tileConfig['provider'] === 'custom' && filled($tileConfig['url']) && filled($tileConfig['attribution']) => 'Configured',
+            default => 'Disabled',
+        };
+        $tileMissing = match (true) {
+            $tileConfig['provider'] === 'osm_standard' => [],
+            $tileConfig['provider'] === 'custom' => array_values(array_filter([
+                filled($tileConfig['url']) ? null : 'MAP_TILES_URL',
+                filled($tileConfig['attribution']) ? null : 'MAP_TILES_ATTRIBUTION',
+            ])),
+            default => ['MAP_TILES_PROVIDER'],
+        };
 
-        $mailerProvider = (string) config('services.transactional_mailer.provider', 'fake');
-        $postmarkTokenSet = filled(config('services.postmark.server_token'));
+        $whatsappProvider = $runtime->whatsappProvider();
+        $metaPhoneSet = filled($runtime->metaWhatsappPhoneNumberId());
+        $metaTokenSet = filled($runtime->metaWhatsappSystemUserToken());
 
-        $paymentGateway = (string) config('services.payment.gateway', 'fake');
-        $payhereIdSet = filled(config('services.payhere.merchant_id'));
-        $payhereSecretSet = filled(config('services.payhere.merchant_secret'));
+        $mailerProvider = $runtime->mailerProvider();
+        $postmarkTokenSet = filled($runtime->postmarkServerToken());
 
-        $sentrySet = filled(config('services.sentry.dsn'));
-        $backupDisk = (string) config('services.backup.off_host_disk', '');
+        $paymentGateway = $runtime->paymentGateway();
+        $payhereIdSet = filled($runtime->payhereMerchantId());
+        $payhereSecretSet = filled($runtime->payhereMerchantSecret());
+
+        $sentrySet = filled($runtime->sentryDsn());
+        $backupDisk = (string) ($runtime->backupOffHostDisk() ?? '');
         $backupConfigured = $backupDisk !== '' && filled(config("filesystems.disks.{$backupDisk}.bucket"));
 
-        $analyticsProvider = (string) config('services.analytics.provider', 'none');
-        $plausibleDomainSet = filled(config('services.analytics.plausible_domain'));
+        $analyticsProvider = $runtime->analyticsProvider();
+        $plausibleDomainSet = filled($runtime->plausibleDomain());
 
         return [
             [
@@ -49,6 +66,13 @@ class ProviderReadinessService
                     $mapsKeySet ? null : 'MAPS_API_KEY',
                 ])),
                 'notes' => 'Safe fallback to NullPlaceSearchService; route errors degrade to custom quote.',
+            ],
+            [
+                'capability' => 'Map tiles',
+                'provider' => $tileConfig['provider'],
+                'state' => $tileState,
+                'missing_keys' => $tileMissing,
+                'notes' => 'Best-effort OpenStreetMap display tiles (no routing/SLA) or configured custom URL.',
             ],
             [
                 'capability' => 'WhatsApp Business',
@@ -106,6 +130,66 @@ class ProviderReadinessService
                 ])),
                 'notes' => 'Allowlisted public routes only; gated behind explicit visitor consent.',
             ],
+        ];
+    }
+
+    /**
+     * Resolve non-secret public map-tile configuration for UI components.
+     *
+     * @return array{provider: string, url: ?string, attribution: ?string, max_zoom: int}
+     */
+    public function resolveMapTileConfig(): array
+    {
+        $runtime = app(RuntimeProviderConfig::class);
+        $provider = $runtime->mapTilesProvider();
+        $rawUrl = trim((string) ($runtime->mapTilesUrl() ?? ''));
+        $rawAttribution = trim((string) ($runtime->mapTilesAttribution() ?? ''));
+        $maxZoom = $runtime->mapTilesMaxZoom();
+
+        if ($provider === 'none') {
+            return [
+                'provider' => 'none',
+                'url' => null,
+                'attribution' => null,
+                'max_zoom' => $maxZoom,
+            ];
+        }
+
+        if ($provider === 'custom') {
+            if ($rawUrl === '' || $rawAttribution === '') {
+                return [
+                    'provider' => 'custom',
+                    'url' => null,
+                    'attribution' => null,
+                    'max_zoom' => $maxZoom,
+                ];
+            }
+
+            return [
+                'provider' => 'custom',
+                'url' => $rawUrl,
+                'attribution' => $rawAttribution,
+                'max_zoom' => $maxZoom,
+            ];
+        }
+
+        if ($provider === 'osm_standard') {
+            $url = $rawUrl !== '' ? $rawUrl : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+            $attribution = $rawAttribution !== '' ? $rawAttribution : "© <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a>";
+
+            return [
+                'provider' => 'osm_standard',
+                'url' => $url,
+                'attribution' => $attribution,
+                'max_zoom' => $maxZoom,
+            ];
+        }
+
+        return [
+            'provider' => $provider !== '' ? $provider : 'none',
+            'url' => null,
+            'attribution' => null,
+            'max_zoom' => $maxZoom,
         ];
     }
 

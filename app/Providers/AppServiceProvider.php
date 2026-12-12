@@ -10,12 +10,15 @@ use App\Domain\Location\Services\GoogleMapsPlaceSearchService;
 use App\Domain\Location\Services\GoogleMapsRouteEstimateService;
 use App\Domain\Location\Services\NullPlaceSearchService;
 use App\Domain\Location\Services\NullRouteEstimateService;
+use App\Domain\Media\Services\BrandMediaService;
 use App\Domain\Messaging\Adapters\FakeTransactionalMailer;
 use App\Domain\Messaging\Adapters\FakeWhatsAppSender;
 use App\Domain\Messaging\Adapters\MetaWhatsAppSender;
 use App\Domain\Messaging\Adapters\PostmarkTransactionalMailer;
 use App\Domain\Messaging\Contracts\TransactionalMailer;
 use App\Domain\Messaging\Contracts\WhatsAppSender;
+use App\Domain\Operations\Services\ProviderReadinessService;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Models\AuditEvent;
 use App\Models\Driver;
 use App\Models\User;
@@ -23,10 +26,14 @@ use App\Models\Vehicle;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -37,7 +44,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(NullRouteEstimateService::class);
 
         $this->app->bind(PlaceSearchContract::class, function ($app) {
-            if (config('services.maps.provider') === 'google_maps' && filled(config('services.maps.key'))) {
+            $runtime = $app->make(RuntimeProviderConfig::class);
+            if ($runtime->mapsProvider() === 'google_maps' && filled($runtime->mapsKey())) {
                 return $app->make(GoogleMapsPlaceSearchService::class);
             }
 
@@ -45,19 +53,20 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(RouteEstimateContract::class, function ($app) {
-            if (config('services.maps.provider') === 'google_maps' && filled(config('services.maps.key'))) {
+            $runtime = $app->make(RuntimeProviderConfig::class);
+            if ($runtime->mapsProvider() === 'google_maps' && filled($runtime->mapsKey())) {
                 return $app->make(GoogleMapsRouteEstimateService::class);
             }
 
             return $app->make(NullRouteEstimateService::class);
         });
 
-        $this->app->singleton(WhatsAppSender::class, function () {
-            $provider = config('services.whatsapp.provider', 'fake');
+        $this->app->bind(WhatsAppSender::class, function ($app) {
+            $runtime = $app->make(RuntimeProviderConfig::class);
             if (
-                $provider === 'meta_whatsapp'
-                && filled(config('services.meta_whatsapp.phone_number_id'))
-                && filled(config('services.meta_whatsapp.system_user_token'))
+                $runtime->whatsappProvider() === 'meta_whatsapp'
+                && filled($runtime->metaWhatsappPhoneNumberId())
+                && filled($runtime->metaWhatsappSystemUserToken())
             ) {
                 return new MetaWhatsAppSender;
             }
@@ -65,9 +74,9 @@ class AppServiceProvider extends ServiceProvider
             return new FakeWhatsAppSender;
         });
 
-        $this->app->singleton(TransactionalMailer::class, function () {
-            $provider = config('services.transactional_mailer.provider', 'fake');
-            if ($provider === 'postmark' && config('services.postmark.server_token')) {
+        $this->app->bind(TransactionalMailer::class, function ($app) {
+            $runtime = $app->make(RuntimeProviderConfig::class);
+            if ($runtime->mailerProvider() === 'postmark' && filled($runtime->postmarkServerToken())) {
                 return new PostmarkTransactionalMailer;
             }
 
@@ -75,13 +84,61 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
+    public static function registerRateLimiters(): void
+    {
+        RateLimiter::for('location-search', function (Request $request): Limit {
+            return Limit::perMinute(30)->by('location-search:'.$request->ip());
+        });
+
+        RateLimiter::for('route-preview', function (Request $request): Limit {
+            return Limit::perMinute(10)->by('route-preview:'.$request->ip());
+        });
+
+        RateLimiter::for('installer-unlock', function (Request $request): Limit {
+            return Limit::perMinute(5)->by('installer-unlock:'.$request->ip());
+        });
+
+        RateLimiter::for('installer-step', function (Request $request): Limit {
+            return Limit::perMinute(20)->by('installer-step:'.$request->ip());
+        });
+    }
+
     public function boot(): void
     {
+        self::registerRateLimiters();
+
         if (request()->header('x-forwarded-proto') === 'https' || request()->server('HTTP_X_FORWARDED_PROTO') === 'https') {
             URL::forceScheme('https');
         }
 
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        View::composer([
+            'layouts.*',
+            'partials.*',
+            'home',
+            'services.*',
+            'deals.*',
+            'contact',
+            'fleet.*',
+            'help',
+            'how-it-works',
+            'legal.*',
+            'documents.*',
+        ], function ($view): void {
+            $brandMedia = app(BrandMediaService::class)->resolveAll();
+            $runtimeConfig = app(RuntimeProviderConfig::class);
+            $allowDemoSample = ! app()->isProduction() && app(ProviderReadinessService::class)->hasSyntheticStagingState();
+            $view->with('brandMedia', $brandMedia);
+            $view->with('siteIdentity', [
+                'name' => $runtimeConfig->siteName(),
+                'tagline' => $runtimeConfig->siteTagline(),
+                'contact' => $runtimeConfig->contactInfo(),
+                'whatsapp_url' => $runtimeConfig->publicWhatsappUrl(),
+                'registrations' => $runtimeConfig->legalRegistrations(),
+                'paymentOptions' => $runtimeConfig->publicPaymentOptions($allowDemoSample),
+            ]);
+        });
 
         // Bounded super-admin authorization: explicitly defers for AuditEvent and self/last-owner safety
         Gate::before(function (User $user, string $ability, array $arguments = []): ?bool {

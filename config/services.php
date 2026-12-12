@@ -16,6 +16,12 @@ return [
         'allowed_origin' => env('MAPS_ALLOWED_ORIGIN'),
         'timeout_seconds' => (int) env('MAPS_TIMEOUT_SECONDS', 5),
     ],
+    'map_tiles' => [
+        'provider' => env('MAP_TILES_PROVIDER', 'osm_standard'),
+        'url' => env('MAP_TILES_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'attribution' => env('MAP_TILES_ATTRIBUTION', "© <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a>"),
+        'max_zoom' => (int) env('MAP_TILES_MAX_ZOOM', 19),
+    ],
     'whatsapp' => [
         'provider' => env('WHATSAPP_PROVIDER', 'fake'),
         'token' => env('WHATSAPP_API_TOKEN'),
