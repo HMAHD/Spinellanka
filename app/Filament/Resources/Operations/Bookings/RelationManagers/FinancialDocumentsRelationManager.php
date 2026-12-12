@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Operations\Bookings\RelationManagers;
 
+use App\Domain\Identity\Permission;
 use App\Domain\Payment\Enums\FinancialDocumentType;
 use App\Models\FinancialDocument;
 use Filament\Actions\Action;
@@ -11,12 +12,20 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class FinancialDocumentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'financialDocuments';
 
     protected static ?string $title = 'Issued Financial Documents';
+
+    protected static bool $isLazy = false;
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return auth()->user()?->can(Permission::PaymentView->value) ?? false;
+    }
 
     public function table(Table $table): Table
     {

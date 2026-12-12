@@ -14,6 +14,7 @@ use App\Filament\Resources\Operations\Incidents\Pages\ManageIncidents;
 use App\Models\Incident;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -160,16 +161,19 @@ class IncidentResource extends Resource
                 TextColumn::make('booking.reference')
                     ->label('Booking Ref')
                     ->searchable()
+                    ->wrap()
                     ->sortable()
                     ->url(fn ($record) => $record->booking ? BookingResource::getUrl('view', ['record' => $record->booking]) : null),
 
                 TextColumn::make('vehicle.license_plate')
                     ->label('Vehicle')
+                    ->wrap()
                     ->placeholder('N/A'),
 
                 TextColumn::make('type')
                     ->label('Type')
-                    ->badge(),
+                    ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('severity')
                     ->label('Severity')
@@ -195,12 +199,14 @@ class IncidentResource extends Resource
                 TextColumn::make('total_financial_impact_minor_units')
                     ->label('Financial Impact')
                     ->formatStateUsing(fn ($state, $record) => sprintf('%s %.2f', $record->currency, $state / 100))
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('occurred_at')
                     ->label('Occurred (Colombo)')
                     ->dateTime('M j, Y H:i', 'Asia/Colombo')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('severity')
@@ -231,104 +237,103 @@ class IncidentResource extends Resource
             ])
             ->actions([
                 ViewAction::make(),
+                ActionGroup::make([
+                    Action::make('updateStatus')
+                        ->label('Status')
+                        ->icon(Heroicon::OutlinedArrowPath)
+                        ->color('warning')
+                        ->visible(fn () => auth()->user()?->can(Permission::IncidentManage->value))
+                        ->form([
+                            Select::make('new_status')
+                                ->label('New Status')
+                                ->options([
+                                    'reported' => 'Reported (Under Assessment)',
+                                    'investigating' => 'Active Investigation',
+                                    'action_required' => 'Action Required',
+                                    'resolved' => 'Resolved',
+                                    'closed' => 'Closed',
+                                ])
+                                ->default(fn (Incident $record) => $record->status->value)
+                                ->required(),
 
-                // Update Status Action
-                Action::make('updateStatus')
-                    ->label('Status')
-                    ->icon(Heroicon::OutlinedArrowPath)
-                    ->color('warning')
-                    ->visible(fn () => auth()->user()?->can(Permission::IncidentManage->value))
-                    ->form([
-                        Select::make('new_status')
-                            ->label('New Status')
-                            ->options([
-                                'reported' => 'Reported (Under Assessment)',
-                                'investigating' => 'Active Investigation',
-                                'action_required' => 'Action Required',
-                                'resolved' => 'Resolved',
-                                'closed' => 'Closed',
-                            ])
-                            ->default(fn (Incident $record) => $record->status->value)
-                            ->required(),
+                            Textarea::make('reason')
+                                ->label('Status Change Reason & Notes')
+                                ->required(),
+                        ])
+                        ->action(function (Incident $record, array $data, IncidentService $incidentService) {
+                            try {
+                                $incidentService->updateStatus(
+                                    incident: $record,
+                                    staff: auth()->user(),
+                                    newStatus: IncidentStatus::from((string) $data['new_status']),
+                                    reason: (string) $data['reason']
+                                );
 
-                        Textarea::make('reason')
-                            ->label('Status Change Reason & Notes')
-                            ->required(),
-                    ])
-                    ->action(function (Incident $record, array $data, IncidentService $incidentService) {
-                        try {
-                            $incidentService->updateStatus(
-                                incident: $record,
-                                staff: auth()->user(),
-                                newStatus: IncidentStatus::from((string) $data['new_status']),
-                                reason: (string) $data['reason']
-                            );
+                                Notification::make()
+                                    ->title('Incident Status Updated')
+                                    ->success()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()
+                                    ->title('Status Update Failed')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
 
-                            Notification::make()
-                                ->title('Incident Status Updated')
-                                ->success()
-                                ->send();
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Status Update Failed')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
+                    Action::make('recordFinance')
+                        ->label('Add Cost')
+                        ->icon(Heroicon::OutlinedCurrencyDollar)
+                        ->color('success')
+                        ->visible(fn () => auth()->user()?->can(Permission::IncidentManage->value))
+                        ->form([
+                            Select::make('entry_type')
+                                ->label('Financial Movement Type')
+                                ->options([
+                                    'customer_charge' => 'Direct Customer Surcharge',
+                                    'customer_deduction' => 'Security Deposit Deduction',
+                                    'repair_cost' => 'Workshop Repair Cost',
+                                    'third_party_recovery' => 'Third-Party Recovery',
+                                    'insurance_payout' => 'Insurance Claim Settlement',
+                                ])
+                                ->required(),
 
-                // Record Financial Entry Action
-                Action::make('recordFinance')
-                    ->label('Add Cost')
-                    ->icon(Heroicon::OutlinedCurrencyDollar)
-                    ->color('success')
-                    ->visible(fn () => auth()->user()?->can(Permission::IncidentManage->value))
-                    ->form([
-                        Select::make('entry_type')
-                            ->label('Financial Movement Type')
-                            ->options([
-                                'customer_charge' => 'Direct Customer Surcharge',
-                                'customer_deduction' => 'Security Deposit Deduction',
-                                'repair_cost' => 'Workshop Repair Cost',
-                                'third_party_recovery' => 'Third-Party Recovery',
-                                'insurance_payout' => 'Insurance Claim Settlement',
-                            ])
-                            ->required(),
+                            TextInput::make('amount_usd')
+                                ->label('Amount (USD)')
+                                ->numeric()
+                                ->required(),
 
-                        TextInput::make('amount_usd')
-                            ->label('Amount (USD)')
-                            ->numeric()
-                            ->required(),
+                            TextInput::make('description')
+                                ->label('Description & Payee / Invoice Reference')
+                                ->required(),
+                        ])
+                        ->action(function (Incident $record, array $data, IncidentService $incidentService) {
+                            try {
+                                $amountMinorUnits = (int) round(((float) $data['amount_usd']) * 100);
 
-                        TextInput::make('description')
-                            ->label('Description & Payee / Invoice Reference')
-                            ->required(),
-                    ])
-                    ->action(function (Incident $record, array $data, IncidentService $incidentService) {
-                        try {
-                            $amountMinorUnits = (int) round(((float) $data['amount_usd']) * 100);
+                                $incidentService->recordFinancialEntry(
+                                    incident: $record,
+                                    staff: auth()->user(),
+                                    type: IncidentFinancialEntryType::from((string) $data['entry_type']),
+                                    description: (string) $data['description'],
+                                    amountMinorUnits: $amountMinorUnits,
+                                    currency: 'USD'
+                                );
 
-                            $incidentService->recordFinancialEntry(
-                                incident: $record,
-                                staff: auth()->user(),
-                                type: IncidentFinancialEntryType::from((string) $data['entry_type']),
-                                description: (string) $data['description'],
-                                amountMinorUnits: $amountMinorUnits,
-                                currency: 'USD'
-                            );
-
-                            Notification::make()
-                                ->title('Financial Impact Recorded')
-                                ->success()
-                                ->send();
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Recording Cost Failed')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
+                                Notification::make()
+                                    ->title('Financial Impact Recorded')
+                                    ->success()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()
+                                    ->title('Recording Cost Failed')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
+                ])->label('Actions'),
             ]);
     }
 

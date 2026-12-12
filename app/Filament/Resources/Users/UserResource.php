@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Domain\Identity\Role;
+use App\Domain\Identity\Services\MfaPolicyService;
 use App\Domain\Identity\Services\ReauthService;
 use App\Domain\Identity\Services\SessionRevocationService;
 use App\Domain\Identity\Services\UserService;
@@ -76,6 +78,11 @@ class UserResource extends Resource
                 TextColumn::make('roles.name')
                     ->badge()
                     ->label('Role'),
+                TextColumn::make('account_kind')
+                    ->label('Type')
+                    ->state(fn (User $record): string => $record->is_demo_account ? 'Demo' : 'Staff')
+                    ->badge()
+                    ->color(fn (User $record): string => $record->is_demo_account ? 'warning' : 'gray'),
                 IconColumn::make('is_active')
                     ->boolean()
                     ->label('Active'),
@@ -178,6 +185,50 @@ class UserResource extends Resource
                         Notification::make()
                             ->title('Sessions Revoked')
                             ->body("Revoked {$count} active session(s) for {$record->email}.")
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('disable_mfa')
+                    ->label('Disable MFA')
+                    ->color('danger')
+                    ->icon(Heroicon::OutlinedShieldExclamation)
+                    ->visible(fn (User $record): bool => filled($record->app_authentication_secret)
+                        && (auth()->user()?->hasRole(Role::OwnerAdmin->value) ?? false))
+                    ->requiresConfirmation()
+                    ->modalHeading('Disable Enrolled Account MFA')
+                    ->modalDescription(fn (User $record): string => "Warning: Disabling TOTP MFA for {$record->email} deletes its authenticator secret and recovery codes, revokes all active browser sessions immediately, and forces fresh MFA setup on next sign-in when required.")
+                    ->form([
+                        TextInput::make('reason')
+                            ->label('Reset Reason')
+                            ->required()
+                            ->minLength(5)
+                            ->maxLength(255),
+                        TextInput::make('reauth_password')
+                            ->label('Your Password (Re-authentication)')
+                            ->password()
+                            ->required()
+                            ->currentPassword()
+                            ->dehydrated(false),
+                    ])
+                    ->action(function (User $record, array $data, MfaPolicyService $mfaPolicyService, ReauthService $reauthService): void {
+                        /** @var User|null $actor */
+                        $actor = auth()->user();
+                        if (! $actor instanceof User) {
+                            abort(403);
+                        }
+
+                        $reauthService->confirm($actor, 'security.mfa.disable');
+                        $reauthService->consumeConfirmation();
+
+                        $revoked = $mfaPolicyService->disableUserMfa(
+                            $actor,
+                            $record,
+                            (string) ($data['reason'] ?? 'Owner MFA reset'),
+                        );
+
+                        Notification::make()
+                            ->title('MFA Disabled & Sessions Revoked')
+                            ->body("Cleared TOTP secret and recovery codes for {$record->email}; revoked {$revoked} session(s).")
                             ->success()
                             ->send();
                     }),

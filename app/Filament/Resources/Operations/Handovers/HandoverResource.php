@@ -15,6 +15,7 @@ use App\Models\Handover;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
@@ -158,7 +159,8 @@ class HandoverResource extends Resource
                 TextColumn::make('vehicle.license_plate')
                     ->label('Vehicle')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('type')
                     ->label('Type')
@@ -181,20 +183,24 @@ class HandoverResource extends Resource
 
                 IconColumn::make('documents_inspected')
                     ->label('Docs')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 IconColumn::make('is_released')
                     ->label('Released')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('scheduled_at')
                     ->label('Scheduled (Colombo)')
                     ->dateTime('M j, Y H:i', 'Asia/Colombo')
+                    ->wrap()
                     ->sortable(),
 
                 TextColumn::make('staffUser.name')
                     ->label('Staff Inspector')
-                    ->placeholder('Unassigned'),
+                    ->placeholder('Unassigned')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('type')
@@ -214,228 +220,228 @@ class HandoverResource extends Resource
             ])
             ->actions([
                 ViewAction::make(),
+                ActionGroup::make([
+                    Action::make('verifyDocuments')
+                        ->label('Verify Docs')
+                        ->icon(Heroicon::OutlinedIdentification)
+                        ->color('info')
+                        ->visible(fn (Handover $record) => $record->type === HandoverType::Collection && ! $record->documents_inspected && ! $record->status->isTerminal())
+                        ->form([
+                            Select::make('driver_licence_country')
+                                ->label('Driver Licence Country of Issue')
+                                ->options([
+                                    'LK' => 'Sri Lanka (LK)',
+                                    'GB' => 'United Kingdom (GB)',
+                                    'US' => 'United States (US)',
+                                    'DE' => 'Germany (DE)',
+                                    'FR' => 'France (FR)',
+                                    'AU' => 'Australia (AU)',
+                                    'IN' => 'India (IN)',
+                                    'Other' => 'Other International Country',
+                                ])
+                                ->default(fn (Handover $record) => $record->rentDetail->driver_licence_country ?: 'LK')
+                                ->required(),
 
-                // 1. Verify Documents Action (Collection Only)
-                Action::make('verifyDocuments')
-                    ->label('Verify Docs')
-                    ->icon(Heroicon::OutlinedIdentification)
-                    ->color('info')
-                    ->visible(fn (Handover $record) => $record->type === HandoverType::Collection && ! $record->documents_inspected && ! $record->status->isTerminal())
-                    ->form([
-                        Select::make('driver_licence_country')
-                            ->label('Driver Licence Country of Issue')
-                            ->options([
-                                'LK' => 'Sri Lanka (LK)',
-                                'GB' => 'United Kingdom (GB)',
-                                'US' => 'United States (US)',
-                                'DE' => 'Germany (DE)',
-                                'FR' => 'France (FR)',
-                                'AU' => 'Australia (AU)',
-                                'IN' => 'India (IN)',
-                                'Other' => 'Other International Country',
-                            ])
-                            ->default(fn (Handover $record) => $record->rentDetail->driver_licence_country ?: 'LK')
-                            ->required(),
+                            DatePicker::make('driver_licence_expiry')
+                                ->label('Licence Expiry Date')
+                                ->default(now()->addYears(2))
+                                ->required(),
 
-                        DatePicker::make('driver_licence_expiry')
-                            ->label('Licence Expiry Date')
-                            ->default(now()->addYears(2))
-                            ->required(),
+                            Checkbox::make('idp_or_aac_verified')
+                                ->label('Physical International Driving Permit (IDP) or AAC endorsement inspected & verified (Mandatory for foreign licences)')
+                                ->default(fn (Handover $record) => $record->rentDetail->has_idp),
 
-                        Checkbox::make('idp_or_aac_verified')
-                            ->label('Physical International Driving Permit (IDP) or AAC endorsement inspected & verified (Mandatory for foreign licences)')
-                            ->default(fn (Handover $record) => $record->rentDetail->has_idp),
+                            Checkbox::make('passport_verified')
+                                ->label('Physical Original Passport & Entry Visa verified in person (NO uploads)')
+                                ->required(),
 
-                        Checkbox::make('passport_verified')
-                            ->label('Physical Original Passport & Entry Visa verified in person (NO uploads)')
-                            ->required(),
+                            Textarea::make('notes')
+                                ->label('Inspection Verification Notes')
+                                ->placeholder('e.g. Inspected UK licence #... and valid 1949 IDP permit. Originals verified in person.')
+                                ->required(),
+                        ])
+                        ->action(function (Handover $record, array $data, HandoverService $handoverService) {
+                            try {
+                                $docTypes = ['national_licence'];
+                                if (! empty($data['passport_verified'])) {
+                                    $docTypes[] = 'passport';
+                                }
+                                if (! empty($data['idp_or_aac_verified'])) {
+                                    $docTypes[] = 'idp_or_aac';
+                                }
 
-                        Textarea::make('notes')
-                            ->label('Inspection Verification Notes')
-                            ->placeholder('e.g. Inspected UK licence #... and valid 1949 IDP permit. Originals verified in person.')
-                            ->required(),
-                    ])
-                    ->action(function (Handover $record, array $data, HandoverService $handoverService) {
-                        try {
-                            $docTypes = ['national_licence'];
-                            if (! empty($data['passport_verified'])) {
-                                $docTypes[] = 'passport';
+                                $handoverService->recordDocumentInspection(
+                                    handover: $record,
+                                    staff: auth()->user(),
+                                    docTypes: $docTypes,
+                                    licenceCountry: (string) $data['driver_licence_country'],
+                                    licenceExpiry: ! empty($data['driver_licence_expiry']) ? Carbon::parse($data['driver_licence_expiry']) : null,
+                                    idpOrAacVerified: (bool) ($data['idp_or_aac_verified'] ?? false),
+                                    notes: (string) ($data['notes'] ?? '')
+                                );
+
+                                Notification::make()
+                                    ->title('Physical Documents Verified')
+                                    ->success()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()
+                                    ->title('Verification Failed')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
                             }
-                            if (! empty($data['idp_or_aac_verified'])) {
-                                $docTypes[] = 'idp_or_aac';
+                        }),
+
+                    // 2. Record Condition Action
+                    Action::make('recordCondition')
+                        ->label('Record Condition')
+                        ->icon(Heroicon::OutlinedTruck)
+                        ->color('warning')
+                        ->visible(fn (Handover $record) => ! $record->status->isTerminal())
+                        ->form([
+                            TextInput::make('odometer_km')
+                                ->label('Current Odometer Reading (KM)')
+                                ->numeric()
+                                ->required(),
+
+                            Radio::make('fuel_level')
+                                ->label('Fuel Tank Level')
+                                ->options([
+                                    'full' => 'Full (100%)',
+                                    'three_quarters' => '3/4 (75%)',
+                                    'half' => '1/2 (50%)',
+                                    'quarter' => '1/4 (25%)',
+                                    'empty' => 'Empty (0%)',
+                                ])
+                                ->default('full')
+                                ->required(),
+
+                            Checkbox::make('is_clean')
+                                ->label('Vehicle is clean and sanitised inside & outside')
+                                ->default(true),
+
+                            Checkbox::make('smoking_detected')
+                                ->label('Smoking / tobacco contamination detected (triggers $150 cleaning fee)'),
+
+                            Checkbox::make('is_zero_km_verified')
+                                ->label('Zero-KM return explicitly verified (required only if returned with 0 km driven on multi-day rental)'),
+
+                            TextInput::make('zero_km_reason')
+                                ->label('Zero-KM Verification Reason'),
+
+                            Textarea::make('exterior_notes')
+                                ->label('Exterior Body / Paint Condition Notes'),
+
+                            Textarea::make('interior_notes')
+                                ->label('Interior Cabin / Upholstery Condition Notes'),
+                        ])
+                        ->action(function (Handover $record, array $data, HandoverService $handoverService) {
+                            try {
+                                $handoverService->recordCondition(
+                                    handover: $record,
+                                    staff: auth()->user(),
+                                    odometerKm: (int) $data['odometer_km'],
+                                    fuelLevel: FuelLevel::from((string) $data['fuel_level']),
+                                    accessoriesChecklist: ['spare_tire' => true, 'jack' => true, 'tool_kit' => true],
+                                    isClean: (bool) ($data['is_clean'] ?? true),
+                                    smokingDetected: (bool) ($data['smoking_detected'] ?? false),
+                                    exteriorNotes: (string) ($data['exterior_notes'] ?? ''),
+                                    interiorNotes: (string) ($data['interior_notes'] ?? ''),
+                                    isZeroKmVerified: (bool) ($data['is_zero_km_verified'] ?? false),
+                                    zeroKmReason: (string) ($data['zero_km_reason'] ?? '')
+                                );
+
+                                Notification::make()
+                                    ->title('Vehicle Condition Captured')
+                                    ->success()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()
+                                    ->title('Condition Recording Failed')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
                             }
+                        }),
 
-                            $handoverService->recordDocumentInspection(
-                                handover: $record,
-                                staff: auth()->user(),
-                                docTypes: $docTypes,
-                                licenceCountry: (string) $data['driver_licence_country'],
-                                licenceExpiry: ! empty($data['driver_licence_expiry']) ? Carbon::parse($data['driver_licence_expiry']) : null,
-                                idpOrAacVerified: (bool) ($data['idp_or_aac_verified'] ?? false),
-                                notes: (string) ($data['notes'] ?? '')
-                            );
+                    // 3. Release Vehicle Action (Collection)
+                    Action::make('releaseVehicle')
+                        ->label('Release Vehicle')
+                        ->icon(Heroicon::OutlinedKey)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->visible(fn (Handover $record) => $record->type === HandoverType::Collection && ! $record->is_released && ! $record->status->isTerminal())
+                        ->action(function (Handover $record, HandoverService $handoverService) {
+                            try {
+                                $handoverService->releaseVehicle($record, auth()->user());
 
-                            Notification::make()
-                                ->title('Physical Documents Verified')
-                                ->success()
-                                ->send();
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Verification Failed')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
+                                Notification::make()
+                                    ->title('Vehicle Successfully Released')
+                                    ->success()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()
+                                    ->title('Release Blocked by Security Gates')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
 
-                // 2. Record Condition Action
-                Action::make('recordCondition')
-                    ->label('Record Condition')
-                    ->icon(Heroicon::OutlinedTruck)
-                    ->color('warning')
-                    ->visible(fn (Handover $record) => ! $record->status->isTerminal())
-                    ->form([
-                        TextInput::make('odometer_km')
-                            ->label('Current Odometer Reading (KM)')
-                            ->numeric()
-                            ->required(),
+                    // 4. Four-Eyes Exception Authorization Action
+                    Action::make('authorizeException')
+                        ->label('Manager Override')
+                        ->icon(Heroicon::OutlinedShieldExclamation)
+                        ->color('danger')
+                        ->visible(fn (Handover $record) => ! $record->is_released && auth()->user()?->can(Permission::BookingOverrideConflict->value))
+                        ->form([
+                            Textarea::make('exception_reason')
+                                ->label('Audited Manager Exception Justification')
+                                ->placeholder('State specific operational reason for overriding release gate requirements...')
+                                ->required(),
+                        ])
+                        ->action(function (Handover $record, array $data, HandoverService $handoverService) {
+                            try {
+                                $handoverService->authorizeException($record, auth()->user(), (string) $data['exception_reason']);
 
-                        Radio::make('fuel_level')
-                            ->label('Fuel Tank Level')
-                            ->options([
-                                'full' => 'Full (100%)',
-                                'three_quarters' => '3/4 (75%)',
-                                'half' => '1/2 (50%)',
-                                'quarter' => '1/4 (25%)',
-                                'empty' => 'Empty (0%)',
-                            ])
-                            ->default('full')
-                            ->required(),
+                                Notification::make()
+                                    ->title('Release Exception Authorized')
+                                    ->warning()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()
+                                    ->title('Exception Authorization Rejected')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
 
-                        Checkbox::make('is_clean')
-                            ->label('Vehicle is clean and sanitised inside & outside')
-                            ->default(true),
+                    // 5. Complete Return Action
+                    Action::make('completeReturn')
+                        ->label('Complete Return')
+                        ->icon(Heroicon::OutlinedCheckCircle)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->visible(fn (Handover $record) => $record->type === HandoverType::Return && $record->status !== HandoverStatus::Completed)
+                        ->action(function (Handover $record, HandoverService $handoverService) {
+                            try {
+                                $handoverService->completeReturn($record, auth()->user());
 
-                        Checkbox::make('smoking_detected')
-                            ->label('Smoking / tobacco contamination detected (triggers $150 cleaning fee)'),
-
-                        Checkbox::make('is_zero_km_verified')
-                            ->label('Zero-KM return explicitly verified (required only if returned with 0 km driven on multi-day rental)'),
-
-                        TextInput::make('zero_km_reason')
-                            ->label('Zero-KM Verification Reason'),
-
-                        Textarea::make('exterior_notes')
-                            ->label('Exterior Body / Paint Condition Notes'),
-
-                        Textarea::make('interior_notes')
-                            ->label('Interior Cabin / Upholstery Condition Notes'),
-                    ])
-                    ->action(function (Handover $record, array $data, HandoverService $handoverService) {
-                        try {
-                            $handoverService->recordCondition(
-                                handover: $record,
-                                staff: auth()->user(),
-                                odometerKm: (int) $data['odometer_km'],
-                                fuelLevel: FuelLevel::from((string) $data['fuel_level']),
-                                accessoriesChecklist: ['spare_tire' => true, 'jack' => true, 'tool_kit' => true],
-                                isClean: (bool) ($data['is_clean'] ?? true),
-                                smokingDetected: (bool) ($data['smoking_detected'] ?? false),
-                                exteriorNotes: (string) ($data['exterior_notes'] ?? ''),
-                                interiorNotes: (string) ($data['interior_notes'] ?? ''),
-                                isZeroKmVerified: (bool) ($data['is_zero_km_verified'] ?? false),
-                                zeroKmReason: (string) ($data['zero_km_reason'] ?? '')
-                            );
-
-                            Notification::make()
-                                ->title('Vehicle Condition Captured')
-                                ->success()
-                                ->send();
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Condition Recording Failed')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
-
-                // 3. Release Vehicle Action (Collection)
-                Action::make('releaseVehicle')
-                    ->label('Release Vehicle')
-                    ->icon(Heroicon::OutlinedKey)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->visible(fn (Handover $record) => $record->type === HandoverType::Collection && ! $record->is_released && ! $record->status->isTerminal())
-                    ->action(function (Handover $record, HandoverService $handoverService) {
-                        try {
-                            $handoverService->releaseVehicle($record, auth()->user());
-
-                            Notification::make()
-                                ->title('Vehicle Successfully Released')
-                                ->success()
-                                ->send();
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Release Blocked by Security Gates')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
-
-                // 4. Four-Eyes Exception Authorization Action
-                Action::make('authorizeException')
-                    ->label('Manager Override')
-                    ->icon(Heroicon::OutlinedShieldExclamation)
-                    ->color('danger')
-                    ->visible(fn (Handover $record) => ! $record->is_released && auth()->user()?->can(Permission::BookingOverrideConflict->value))
-                    ->form([
-                        Textarea::make('exception_reason')
-                            ->label('Audited Manager Exception Justification')
-                            ->placeholder('State specific operational reason for overriding release gate requirements...')
-                            ->required(),
-                    ])
-                    ->action(function (Handover $record, array $data, HandoverService $handoverService) {
-                        try {
-                            $handoverService->authorizeException($record, auth()->user(), (string) $data['exception_reason']);
-
-                            Notification::make()
-                                ->title('Release Exception Authorized')
-                                ->warning()
-                                ->send();
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Exception Authorization Rejected')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
-
-                // 5. Complete Return Action
-                Action::make('completeReturn')
-                    ->label('Complete Return')
-                    ->icon(Heroicon::OutlinedCheckCircle)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->visible(fn (Handover $record) => $record->type === HandoverType::Return && $record->status !== HandoverStatus::Completed)
-                    ->action(function (Handover $record, HandoverService $handoverService) {
-                        try {
-                            $handoverService->completeReturn($record, auth()->user());
-
-                            Notification::make()
-                                ->title('Vehicle Return Completed')
-                                ->success()
-                                ->send();
-                        } catch (\Throwable $e) {
-                            Notification::make()
-                                ->title('Return Completion Failed')
-                                ->body($e->getMessage())
-                                ->danger()
-                                ->send();
-                        }
-                    }),
+                                Notification::make()
+                                    ->title('Vehicle Return Completed')
+                                    ->success()
+                                    ->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()
+                                    ->title('Return Completion Failed')
+                                    ->body($e->getMessage())
+                                    ->danger()
+                                    ->send();
+                            }
+                        }),
+                ])->label('Workflow'),
             ]);
     }
 

@@ -139,3 +139,21 @@ test('authorized staff can view message deliveries relation manager on booking',
         ->assertCanSeeTableRecords([$delivery])
         ->assertSee($delivery->maskedRecipient());
 });
+
+test('message deliveries table keeps essential columns visible and collapses raw error/provider metadata', function (): void {
+    $delivery = MessageDelivery::factory()->create([
+        'status' => MessageDeliveryStatus::Failed,
+        'last_error_message' => 'Simulated timeout',
+    ]);
+
+    $this->actingAs($this->authorizedStaff);
+
+    Livewire::test(ManageMessageDeliveries::class)
+        ->assertTableColumnVisible('booking.reference')
+        ->assertTableColumnVisible('channel')
+        ->assertTableColumnVisible('status')
+        ->assertCanNotRenderTableColumn('last_error_message')
+        ->assertCanNotRenderTableColumn('provider_message_id')
+        ->assertTableActionExists('retry')
+        ->assertCanSeeTableRecords([$delivery]);
+});

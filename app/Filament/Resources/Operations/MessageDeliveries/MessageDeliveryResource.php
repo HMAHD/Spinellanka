@@ -14,6 +14,7 @@ use App\Models\MessageDelivery;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -85,16 +86,19 @@ class MessageDeliveryResource extends Resource
 
                 TextColumn::make('recipient_type')
                     ->label('Role')
-                    ->formatStateUsing(fn ($state): string => ucfirst(str_replace('_', ' ', $state instanceof RecipientType ? $state->value : (string) $state))),
+                    ->formatStateUsing(fn ($state): string => ucfirst(str_replace('_', ' ', $state instanceof RecipientType ? $state->value : (string) $state)))
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('recipient_identifier')
                     ->label('Destination')
                     ->formatStateUsing(fn (MessageDelivery $record): string => $record->maskedRecipient())
+                    ->wrap()
                     ->searchable(),
 
                 TextColumn::make('template_name')
                     ->label('Template')
-                    ->limit(24),
+                    ->limit(24)
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('status')
                     ->badge()
@@ -103,12 +107,14 @@ class MessageDeliveryResource extends Resource
 
                 TextColumn::make('attempts')
                     ->label('Attempts')
-                    ->formatStateUsing(fn (MessageDelivery $record): string => "{$record->attempts}/{$record->max_attempts}"),
+                    ->formatStateUsing(fn (MessageDelivery $record): string => "{$record->attempts}/{$record->max_attempts}")
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('provider_message_id')
                     ->label('Provider ID')
                     ->limit(16)
-                    ->default('—'),
+                    ->default('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('last_error_message')
                     ->label('Error')
@@ -121,13 +127,15 @@ class MessageDeliveryResource extends Resource
                         $sanitized = preg_replace('/\b\+?\d{9,15}\b/', '[REDACTED_PHONE]', (string) $sanitized);
 
                         return mb_substr((string) $sanitized, 0, 200);
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
                     ->label('Queued')
                     ->dateTime('D, d M H:i')
                     ->sortable(),
             ])
+            ->defaultSort('id', 'desc')
             ->filters([
                 SelectFilter::make('channel')
                     ->options([
@@ -152,28 +160,30 @@ class MessageDeliveryResource extends Resource
                         return $data;
                     }),
 
-                Action::make('retry')
-                    ->label('Retry')
-                    ->icon(Heroicon::OutlinedArrowPath)
-                    ->color('warning')
-                    ->visible(fn (MessageDelivery $record): bool => in_array($record->status, [MessageDeliveryStatus::Failed, MessageDeliveryStatus::DeliveryUnknown], true)
-                        && (auth()->user()?->can(Permission::BookingReview->value) || auth()->user()?->can(Permission::BookingConfirm->value)))
-                    ->authorize(fn (MessageDelivery $record): bool => in_array($record->status, [MessageDeliveryStatus::Failed, MessageDeliveryStatus::DeliveryUnknown], true)
-                        && (auth()->user()?->can(Permission::BookingReview->value) || auth()->user()?->can(Permission::BookingConfirm->value)))
-                    ->requiresConfirmation()
-                    ->modalHeading('Confirm Manual Message Delivery Retry')
-                    ->modalDescription('Warning: If the customer already received this notification, manual re-sending may produce a duplicate message. Confirm only if delivery failure is verified.')
-                    ->action(function (MessageDelivery $record): void {
-                        /** @var User $actor */
-                        $actor = auth()->user();
+                ActionGroup::make([
+                    Action::make('retry')
+                        ->label('Retry')
+                        ->icon(Heroicon::OutlinedArrowPath)
+                        ->color('warning')
+                        ->visible(fn (MessageDelivery $record): bool => in_array($record->status, [MessageDeliveryStatus::Failed, MessageDeliveryStatus::DeliveryUnknown], true)
+                            && (auth()->user()?->can(Permission::BookingReview->value) || auth()->user()?->can(Permission::BookingConfirm->value)))
+                        ->authorize(fn (MessageDelivery $record): bool => in_array($record->status, [MessageDeliveryStatus::Failed, MessageDeliveryStatus::DeliveryUnknown], true)
+                            && (auth()->user()?->can(Permission::BookingReview->value) || auth()->user()?->can(Permission::BookingConfirm->value)))
+                        ->requiresConfirmation()
+                        ->modalHeading('Confirm Manual Message Delivery Retry')
+                        ->modalDescription('Warning: If the customer already received this notification, manual re-sending may produce a duplicate message. Confirm only if delivery failure is verified.')
+                        ->action(function (MessageDelivery $record): void {
+                            /** @var User $actor */
+                            $actor = auth()->user();
 
-                        app(MessageDeliveryService::class)->manualRetry($record, $actor);
+                            app(MessageDeliveryService::class)->manualRetry($record, $actor);
 
-                        Notification::make()
-                            ->title('Message delivery queued for manual retry.')
-                            ->success()
-                            ->send();
-                    }),
+                            Notification::make()
+                                ->title('Message delivery queued for manual retry.')
+                                ->success()
+                                ->send();
+                        }),
+                ])->label('Actions'),
             ]);
     }
 

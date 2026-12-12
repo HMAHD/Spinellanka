@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Operations\Bookings\RelationManagers;
 
+use App\Domain\Identity\Permission;
 use App\Domain\Payment\Enums\PaymentMethod;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Enums\PaymentType;
@@ -12,12 +13,20 @@ use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class PaymentTransactionsRelationManager extends RelationManager
 {
     protected static string $relationship = 'paymentTransactions';
 
     protected static ?string $title = 'Payment & Refund Ledger';
+
+    protected static bool $isLazy = false;
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return auth()->user()?->can(Permission::PaymentView->value) ?? false;
+    }
 
     public function table(Table $table): Table
     {

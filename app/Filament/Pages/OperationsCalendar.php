@@ -12,6 +12,7 @@ use BackedEnum;
 use Carbon\Carbon;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Livewire\Attributes\Url;
 use UnitEnum;
 
 class OperationsCalendar extends Page
@@ -26,6 +27,7 @@ class OperationsCalendar extends Page
 
     protected static ?int $navigationSort = 1;
 
+    #[Url(as: 'view')]
     public string $viewMode = 'month';
 
     public string $activeDate;
@@ -41,7 +43,18 @@ class OperationsCalendar extends Page
 
     public function mount(): void
     {
+        if (! in_array($this->viewMode, ['month', 'week', 'day', 'agenda'], true)) {
+            $this->viewMode = 'month';
+        }
+
         $this->activeDate = Carbon::now('Asia/Colombo')->format('Y-m-d');
+    }
+
+    public function updatedViewMode(string $value): void
+    {
+        if (! in_array($value, ['month', 'week', 'day', 'agenda'], true)) {
+            $this->viewMode = 'month';
+        }
     }
 
     public function setViewMode(string $mode): void
@@ -100,7 +113,34 @@ class OperationsCalendar extends Page
         };
 
         $vehicles = Vehicle::orderBy('id')->get();
-        $alerts = $alertService->getActiveAlerts();
+        $user = auth()->user();
+        $canViewBookings = (bool) ($user?->can(Permission::BookingView->value) ?? false);
+        [$windowStart, $windowEnd] = match ($this->viewMode) {
+            'month' => [
+                $date->copy()->startOfMonth()->startOfWeek(Carbon::MONDAY)->startOfDay(),
+                $date->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY)->endOfDay(),
+            ],
+            'week' => [
+                $date->copy()->startOfWeek(Carbon::MONDAY)->startOfDay(),
+                $date->copy()->endOfWeek(Carbon::SUNDAY)->endOfDay(),
+            ],
+            'day' => [
+                $date->copy()->startOfDay(),
+                $date->copy()->endOfDay(),
+            ],
+            'agenda' => [
+                $date->copy()->startOfDay(),
+                $date->copy()->addDays(14)->endOfDay(),
+            ],
+            default => [
+                $date->copy()->startOfMonth()->startOfWeek(Carbon::MONDAY)->startOfDay(),
+                $date->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY)->endOfDay(),
+            ],
+        };
+
+        $alerts = $canViewBookings
+            ? $alertService->getActiveAlerts($windowStart, $windowEnd)
+            : $alertService->getConflictAlerts($windowStart, $windowEnd);
 
         $heading = match ($this->viewMode) {
             'month' => $date->format('F Y'),
@@ -116,6 +156,7 @@ class OperationsCalendar extends Page
             'vehicles' => $vehicles,
             'alerts' => $alerts,
             'activeDateCarbon' => $date,
+            'canViewBookings' => $canViewBookings,
         ];
     }
 }

@@ -31,13 +31,14 @@ it('reports non-secret provider readiness and runs backup:verify cleanly', funct
 
     expect($exit)->toBe(0)
         ->and($output)->toContain('Maps & Routes')
+        ->and($output)->toContain('Map tiles')
         ->and($output)->toContain('WhatsApp Business')
         ->and($output)->toContain('Off-Host Backups')
         ->and($output)->not->toContain('SECRET_SHOULD_NEVER_PRINT')
         ->and($output)->not->toContain('SECRET_WA_TOKEN');
 
     $readiness = app(ProviderReadinessService::class)->evaluateAll();
-    expect($readiness)->toHaveCount(7);
+    expect($readiness)->toHaveCount(8);
 
     $backupDir = storage_path('framework/testing/backup_verify_'.Str::random(6));
     try {

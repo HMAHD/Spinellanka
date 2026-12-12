@@ -528,3 +528,29 @@ it('rejects unknown vehicle_internal_fleet_id/extra_slug or malformed extras/rat
         ->and(Vehicle::where('internal_fleet_id', 'SYNTH-VEH-06')->value('license_plate'))->toBe('SYNTH-0005')
         ->and(Vehicle::where('internal_fleet_id', 'SYNTH-VEH-05')->value('status'))->toBe(VehicleStatus::Retired);
 });
+
+it('renders non-secret readiness rows including map tiles separately from maps and routes without env key inputs', function (): void {
+    config([
+        'services.google_maps.api_key' => 'SECRET_GMAPS_DO_NOT_RENDER',
+        'services.stripe.secret' => 'sk_live_DO_NOT_RENDER',
+    ]);
+
+    $owner = User::factory()->create([
+        'is_active' => true,
+        'app_authentication_secret' => 'mock_totp_cfg_view',
+    ]);
+    $owner->assignRole(Role::OwnerAdmin->value);
+
+    $response = $this->actingAs($owner)
+        ->get(ConfigurationManagement::getUrl());
+
+    $response->assertOk()
+        ->assertSee('Provider &amp; Integration Readiness (Non-Secret)', false)
+        ->assertSee('Map tiles')
+        ->assertSee('Maps &amp; Routes', false)
+        ->assertSee('Best-effort Fallback (No SLA)')
+        ->assertSee('role="region"', false)
+        ->assertDontSee('SECRET_GMAPS_DO_NOT_RENDER')
+        ->assertDontSee('sk_live_DO_NOT_RENDER')
+        ->assertDontSee('name="api_key"', false);
+});

@@ -28,8 +28,8 @@ test('booking migrations can be completely rolled back and re-applied without co
     expect(Schema::hasTable('booking_contacts'))->toBeTrue();
     expect(Schema::hasTable('bookings'))->toBeTrue();
 
-    // Rollback the 24 offers, config-snapshot, booking, proposal, ride, rent, outbox, payment, driver operations, handover, incident & privacy migration steps
-    $exitCode = Artisan::call('migrate:rollback', ['--step' => 24]);
+    // Rollback the 27 offers, config-snapshot, booking, proposal, ride, rent, outbox, payment, driver operations, handover, incident, privacy & installer/site-management migration steps
+    $exitCode = Artisan::call('migrate:rollback', ['--step' => 27]);
     expect($exitCode)->toBe(0);
 
     // Assert all tables dropped cleanly

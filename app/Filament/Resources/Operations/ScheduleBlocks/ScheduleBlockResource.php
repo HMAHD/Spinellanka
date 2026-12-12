@@ -16,6 +16,7 @@ use App\Models\Vehicle;
 use App\Models\VehicleScheduleBlock;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -149,6 +150,7 @@ class ScheduleBlockResource extends Resource
                 TextColumn::make('vehicle.public_name')
                     ->label('Vehicle')
                     ->sortable()
+                    ->wrap()
                     ->searchable(),
                 TextColumn::make('kind')
                     ->badge()
@@ -164,25 +166,29 @@ class ScheduleBlockResource extends Resource
                 TextColumn::make('effective_start')
                     ->label('Effective Start')
                     ->dateTime('Y-m-d H:i')
+                    ->wrap()
                     ->sortable(),
                 TextColumn::make('effective_end')
                     ->label('Effective End')
                     ->dateTime('Y-m-d H:i')
+                    ->wrap()
                     ->sortable(),
                 IconColumn::make('blocks_availability')
                     ->label('Blocks')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_chauffeured_only')
                     ->label('Chauffeured Only')
                     ->boolean()
                     ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_override')
                     ->label('Override')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('notes')
                     ->label('Notes')
                     ->limit(25)
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('effective_start', 'desc')
             ->paginationMode(PaginationMode::Simple)
@@ -197,25 +203,27 @@ class ScheduleBlockResource extends Resource
             ])
             ->actions([
                 ViewAction::make(),
-                Action::make('release')
-                    ->label('Release')
-                    ->color('danger')
-                    ->icon(Heroicon::OutlinedLockOpen)
-                    ->visible(fn (VehicleScheduleBlock $record): bool => $record->status === ScheduleBlockStatus::Active && $record->kind->isStaffCreatable() && (auth()->user()?->can(Permission::FleetManage->value) ?? false))
-                    ->requiresConfirmation()
-                    ->form([
-                        TextInput::make('reason')
-                            ->label('Release Reason')
-                            ->required()
-                            ->default('manual_staff_release'),
-                    ])
-                    ->action(function (VehicleScheduleBlock $record, array $data): void {
-                        app(AvailabilityService::class)->releaseBlock(
-                            block: $record,
-                            reason: (string) ($data['reason'] ?? 'manual_staff_release'),
-                            actor: auth()->user()
-                        );
-                    }),
+                ActionGroup::make([
+                    Action::make('release')
+                        ->label('Release')
+                        ->color('danger')
+                        ->icon(Heroicon::OutlinedLockOpen)
+                        ->visible(fn (VehicleScheduleBlock $record): bool => $record->status === ScheduleBlockStatus::Active && $record->kind->isStaffCreatable() && (auth()->user()?->can(Permission::FleetManage->value) ?? false))
+                        ->requiresConfirmation()
+                        ->form([
+                            TextInput::make('reason')
+                                ->label('Release Reason')
+                                ->required()
+                                ->default('manual_staff_release'),
+                        ])
+                        ->action(function (VehicleScheduleBlock $record, array $data): void {
+                            app(AvailabilityService::class)->releaseBlock(
+                                block: $record,
+                                reason: (string) ($data['reason'] ?? 'manual_staff_release'),
+                                actor: auth()->user()
+                            );
+                        }),
+                ])->label('Actions'),
             ]);
     }
 
