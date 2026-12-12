@@ -177,7 +177,10 @@ class DeploymentLifecycleTest extends TestCase
         // 2. Reject corrupt checksum and write error result
         file_put_contents($this->tempBaseDir.'/.incoming/release.tar.gz', 'corrupted');
         file_put_contents($this->tempBaseDir.'/.incoming/release.tar.gz.sha256', str_repeat('a', 64)."  release.tar.gz\n");
-        file_put_contents($this->tempBaseDir.'/.incoming/deploy-request.json', json_encode(['release_id' => 'badchecksum001']));
+        file_put_contents($this->tempBaseDir.'/.incoming/deploy-request.json', json_encode([
+            'release_id' => 'badchecksum001',
+            'target_environment' => 'staging',
+        ]));
 
         exec(sprintf(
             '%s %s/scripts/deploy-activate.php --base-dir=%s --skip-artisan 2>&1',
@@ -193,7 +196,10 @@ class DeploymentLifecycleTest extends TestCase
         // 3. Valid archive + checksum activates release cleanly
         copy($distDir.'/release.tar.gz', $this->tempBaseDir.'/.incoming/release.tar.gz');
         copy($distDir.'/release.tar.gz.sha256', $this->tempBaseDir.'/.incoming/release.tar.gz.sha256');
-        file_put_contents($this->tempBaseDir.'/.incoming/deploy-request.json', json_encode(['release_id' => 'validrel000001']));
+        file_put_contents($this->tempBaseDir.'/.incoming/deploy-request.json', json_encode([
+            'release_id' => 'validrel000001',
+            'target_environment' => 'staging',
+        ]));
 
         exec(sprintf(
             '%s %s/scripts/deploy-activate.php --base-dir=%s --skip-artisan 2>&1',
@@ -209,6 +215,89 @@ class DeploymentLifecycleTest extends TestCase
         $this->assertSame(
             realpath($this->tempBaseDir.'/releases/validrel000001'),
             realpath($this->tempBaseDir.'/current')
+        );
+    }
+
+    public function test_staging_workflow_declares_its_target_environment(): void
+    {
+        $workflow = (string) file_get_contents(base_path('.github/workflows/deploy.yml'));
+
+        $this->assertStringContainsString('"target_environment":"staging"', $workflow);
+    }
+
+    public function test_cron_activator_synchronizes_staging_environment_and_seeds_fixtures(): void
+    {
+        $projectRoot = base_path();
+        $releaseId = 'stagingfixtures001';
+        file_put_contents(
+            $this->tempBaseDir.'/shared/.env',
+            str_replace('APP_ENV=testing', 'APP_ENV=production', (string) file_get_contents($this->tempBaseDir.'/shared/.env')),
+        );
+        $this->prepareCronRelease($releaseId, 'staging');
+
+        $commandLog = $this->tempBaseDir.'/artisan-commands.log';
+        $fakePhp = $this->tempBaseDir.'/fake-php';
+        $fakePhpScript = <<<'SH'
+#!/bin/sh
+printf '%s\n' "$*" >> __COMMAND_LOG__
+if [ "$2" = "env" ] && [ "$3" = "--no-ansi" ]; then
+  environment=""
+  while IFS='=' read -r key value; do
+    if [ "$key" = "APP_ENV" ]; then
+      environment="$value"
+    fi
+  done < "$(dirname "$1")/.env"
+  printf 'Current application environment: [%s]\n' "$environment"
+fi
+exit 0
+SH;
+        file_put_contents($fakePhp, str_replace('__COMMAND_LOG__', escapeshellarg($commandLog), $fakePhpScript));
+        chmod($fakePhp, 0755);
+
+        exec(sprintf(
+            '%s %s/scripts/deploy-activate.php --base-dir=%s --php-bin=%s 2>&1',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg($projectRoot),
+            escapeshellarg($this->tempBaseDir),
+            escapeshellarg($fakePhp),
+        ), $output, $exitCode);
+
+        $this->assertSame(0, $exitCode, implode("\n", $output));
+        $result = json_decode((string) file_get_contents($this->tempBaseDir."/.incoming/deploy-result-$releaseId.json"), true);
+        $this->assertSame('ok', $result['status']);
+        $this->assertStringContainsString('APP_ENV=staging', (string) file_get_contents($this->tempBaseDir.'/shared/.env'));
+        $this->assertFileExists($this->tempBaseDir.'/current');
+
+        $commands = (string) file_get_contents($commandLog);
+        $this->assertStringContainsString('env --no-ansi', $commands);
+        $this->assertStringContainsString('migrate --force', $commands);
+        $this->assertStringContainsString('db:seed --class=StagingSyntheticFixturesSeeder --force', $commands);
+    }
+
+    private function prepareCronRelease(string $releaseId, string $targetEnvironment): void
+    {
+        $sourceDir = $this->tempBaseDir.'/cron-release-source';
+        mkdir($sourceDir, 0777, true);
+        file_put_contents($sourceDir.'/artisan', "#!/usr/bin/env php\n");
+
+        $archive = $this->tempBaseDir.'/.incoming/release.tar.gz';
+        exec(sprintf(
+            'tar -czf %s -C %s . 2>&1',
+            escapeshellarg($archive),
+            escapeshellarg($sourceDir),
+        ), $output, $exitCode);
+        $this->assertSame(0, $exitCode, implode("\n", $output));
+
+        file_put_contents(
+            $this->tempBaseDir.'/.incoming/release.tar.gz.sha256',
+            hash_file('sha256', $archive)."  release.tar.gz\n",
+        );
+        file_put_contents(
+            $this->tempBaseDir.'/.incoming/deploy-request.json',
+            json_encode([
+                'release_id' => $releaseId,
+                'target_environment' => $targetEnvironment,
+            ]),
         );
     }
 

@@ -39,7 +39,7 @@ $log = static function (string $line) use (&$logLines): void {
     fwrite(STDOUT, $line."\n");
 };
 
-$runCommand = static function (string $cmd) use (&$log): void {
+$runCommand = static function (string $cmd) use (&$log): string {
     $output = [];
     $code = 0;
     exec($cmd.' 2>&1', $output, $code);
@@ -53,6 +53,8 @@ $runCommand = static function (string $cmd) use (&$log): void {
     if ($code !== 0) {
         throw new RuntimeException("Command failed ($code): $cmd");
     }
+
+    return $out;
 };
 
 $releaseId = 'unknown';
@@ -68,6 +70,11 @@ try {
     $releaseId = $request['release_id'];
     if (preg_match('/^[A-Za-z0-9._-]+$/', $releaseId) !== 1) {
         throw new RuntimeException("Invalid release_id format: $releaseId");
+    }
+
+    $targetEnvironment = $request['target_environment'] ?? null;
+    if (! is_string($targetEnvironment) || ! in_array($targetEnvironment, ['staging', 'production'], true)) {
+        throw new RuntimeException('Invalid target_environment; expected staging or production.');
     }
 
     $phpBin = is_string($options['php-bin'] ?? null) && $options['php-bin'] !== ''
@@ -111,9 +118,33 @@ try {
 
     $runCommand('tar -xzf '.escapeshellarg($archive).' -C '.escapeshellarg($releaseDir));
 
-    if (is_file($sharedEnv)) {
-        $runCommand('ln -sf '.escapeshellarg($sharedEnv).' '.escapeshellarg("$releaseDir/.env"));
+    if (! is_file($sharedEnv)) {
+        throw new RuntimeException('Shared .env is missing; deployment cannot set the target environment.');
     }
+
+    $envContents = file_get_contents($sharedEnv);
+    if (! is_string($envContents)) {
+        throw new RuntimeException('Shared .env could not be read.');
+    }
+
+    $updatedEnv = preg_replace('/^APP_ENV=.*$/m', "APP_ENV=$targetEnvironment", $envContents, 1, $replacementCount);
+    if (! is_string($updatedEnv)) {
+        throw new RuntimeException('Shared .env APP_ENV could not be updated.');
+    }
+    if ($replacementCount === 0) {
+        $updatedEnv = rtrim($updatedEnv)."\nAPP_ENV=$targetEnvironment\n";
+    }
+
+    $envTempFile = $sharedEnv.'.tmp.'.getmypid();
+    if (file_put_contents($envTempFile, $updatedEnv, LOCK_EX) === false
+        || ! chmod($envTempFile, fileperms($sharedEnv) & 0777)
+        || ! rename($envTempFile, $sharedEnv)) {
+        @unlink($envTempFile);
+        throw new RuntimeException('Shared .env APP_ENV could not be saved atomically.');
+    }
+    $log("[OK] Shared APP_ENV synchronized to $targetEnvironment");
+
+    $runCommand('ln -sf '.escapeshellarg($sharedEnv).' '.escapeshellarg("$releaseDir/.env"));
 
     if (is_dir($sharedStorage)) {
         if (is_dir("$releaseDir/storage") && ! is_link("$releaseDir/storage")) {
@@ -125,14 +156,25 @@ try {
     if (! $skipArtisan) {
         $artisan = escapeshellarg("$releaseDir/artisan");
         $phpQuoted = escapeshellarg($phpBin);
+        $envOutput = $runCommand("$phpQuoted $artisan env --no-ansi");
+
+        if (preg_match('/\[([A-Za-z0-9_-]+)]/', $envOutput, $environmentMatch) !== 1) {
+            throw new RuntimeException('Unable to resolve the application environment from artisan env output.');
+        }
+
+        $actualEnvironment = strtolower($environmentMatch[1]);
+        $log("[OK] Deployment environment resolved: target=$targetEnvironment, actual=$actualEnvironment");
+        if ($actualEnvironment !== $targetEnvironment) {
+            throw new RuntimeException(
+                "Deployment target environment [$targetEnvironment] does not match application environment [$actualEnvironment]. "
+                .'Update the shared .env APP_ENV before retrying.'
+            );
+        }
+
         $runCommand("$phpQuoted $artisan migrate --force");
         $runCommand("$phpQuoted $artisan db:seed --class=RoleAndPermissionSeeder --force");
 
-        $envOut = [];
-        $envCode = 0;
-        exec("$phpQuoted $artisan env 2>&1", $envOut, $envCode);
-        $envText = strtolower(implode(' ', $envOut));
-        if ($envCode === 0 && (str_contains($envText, '[staging]') || str_contains($envText, '[local]'))) {
+        if ($actualEnvironment === 'staging') {
             $runCommand("$phpQuoted $artisan db:seed --class=StagingSyntheticFixturesSeeder --force");
         }
 
