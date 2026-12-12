@@ -133,9 +133,6 @@
       @if($activePromo)
         <span class="badge badge-saving">{{ $activePromo->name }}</span>
       @endif
-      @if($isDemoDeal)
-        <span class="badge badge-demo">Demo</span>
-      @endif
       @if($isSampleDeal)
         <span class="badge badge-sample" title="Unverified starter template — verify in Operations before treating as live offer copy">Sample</span>
       @endif

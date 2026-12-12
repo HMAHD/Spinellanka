@@ -31,7 +31,7 @@ class MfaPolicyService
             return false;
         }
 
-        return ! app()->environment('local');
+        return false;
     }
 
     /**
@@ -49,11 +49,9 @@ class MfaPolicyService
             ];
         }
 
-        $envDefault = ! app()->environment('local');
-
         return [
-            'required' => $envDefault,
-            'mode' => $envDefault ? 'required' : 'optional',
+            'required' => false,
+            'mode' => 'optional',
             'source' => 'environment_default',
         ];
     }

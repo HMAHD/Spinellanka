@@ -6,6 +6,7 @@ use App\Domain\Catalog\Services\ExtraService;
 use App\Domain\Catalog\Services\VehicleService;
 use App\Domain\Identity\Permission;
 use App\Domain\Identity\Role;
+use App\Domain\Identity\Services\MfaPolicyService;
 use App\Domain\Identity\Services\SessionRevocationService;
 use App\Domain\Pricing\Services\ExchangeRateService;
 use App\Domain\Pricing\Services\PricingRuleService;
@@ -37,9 +38,9 @@ test('staff shell end-to-end journey: login, mfa, denied access, logout, and rev
     $owner = User::where('email', 'lead@spinellanka.test')->firstOrFail();
     expect($owner->hasRole(Role::OwnerAdmin->value))->toBeTrue();
 
-    // 2. Unenrolled owner visits /admin and is redirected to MFA setup
-    $response = $this->actingAs($owner)->get('/admin');
-    $response->assertRedirect('/admin/multi-factor-authentication/set-up');
+    // 2. Unenrolled owner accesses /admin directly under the default optional MFA policy
+    expect(app(MfaPolicyService::class)->isMfaRequired())->toBeFalse();
+    $this->actingAs($owner)->get('/admin')->assertOk();
 
     // 3. Complete MFA enrollment
     $owner->app_authentication_secret = 'mock_totp_secret_for_lead';

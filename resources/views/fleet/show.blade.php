@@ -13,9 +13,6 @@
       <a class="back-link" href="{{ route('fleet.index') }}">&larr; All vehicles</a>
       <div class="badge-row">
         <span class="badge badge-service">{{ $vehicle->vehicle_type->getLabel() }}</span>
-        @if($isSynthVehicle)
-          <span class="badge badge-demo">Demo</span>
-        @endif
       </div>
       <h1 id="page-title" tabindex="-1">{{ $vehicle->public_name }}</h1>
       <p class="content-lead">{{ $vehicle->make }} {{ $vehicle->model }} &bull; {{ $vehicle->year }} &bull; {{ $vehicle->vehicle_type->getLabel() }}</p>

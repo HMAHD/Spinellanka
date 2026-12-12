@@ -15,16 +15,15 @@ beforeEach(function (): void {
     $this->seed();
 });
 
-test('mfa is optional locally and required in every other environment', function (): void {
+test('mfa is optional by default in every environment', function (): void {
     $originalEnvironment = app()->environment();
     $panel = Filament::getPanel('admin');
 
     try {
-        app()->detectEnvironment(fn (): string => 'local');
-        expect($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
-
-        app()->detectEnvironment(fn (): string => 'production');
-        expect($panel->isMultiFactorAuthenticationRequired())->toBeTrue();
+        foreach (['local', 'staging', 'production'] as $env) {
+            app()->detectEnvironment(fn (): string => $env);
+            expect($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
+        }
     } finally {
         app()->detectEnvironment(fn (): string => $originalEnvironment);
     }

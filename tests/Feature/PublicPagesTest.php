@@ -8,11 +8,15 @@ use App\Domain\Booking\Enums\ReviewSource;
 use App\Domain\Booking\Enums\ReviewStatus;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Content\Services\StarterContentService;
+use App\Domain\Identity\Role as StaffRole;
 use App\Domain\Settings\Services\SiteSettingsService;
 use App\Models\Deal;
 use App\Models\Promotion;
 use App\Models\Review;
+use App\Models\User;
+use Database\Seeders\StagingSyntheticFixturesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
@@ -243,25 +247,26 @@ it('assigns unique editorial imagery across starter package cards without cross-
         ->and(count($matches[0] ?? []))->toBe(count($uniqueImages));
 });
 
-it('renders compact footer settlement options strip with allowlisting, sample labels, and production omission', function (): void {
+it('renders compact footer payment options strip with allowlisting and production omission', function (): void {
     app()->detectEnvironment(fn () => 'staging');
     config(['installer.demo_mode' => true]);
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee('Sample settlement options')
+        ->assertSee('Payment options')
+        ->assertDontSee('Sample settlement options')
+        ->assertDontSee('Approved settlement options')
         ->assertSee('data-payment-toggle', false)
         ->assertSee('images/payments/google_pay.svg', false)
         ->assertSee('images/payments/stripe.svg', false)
-        ->assertSee('Sample')
         ->assertSeeInOrder([
             'SLTDA/SQA/PRO/TA/01174',
             'PV00302197',
-            'Sample settlement options',
+            'Payment options',
             'All rights reserved.',
         ]);
 
-    // In production with no methods configured, the settlement strip is omitted
+    // In production with no methods configured, the payment options strip is omitted
     app()->detectEnvironment(fn () => 'production');
     config(['installer.demo_mode' => false]);
     app(SiteSettingsService::class)->saveGroup('payments', [
@@ -271,7 +276,7 @@ it('renders compact footer settlement options strip with allowlisting, sample la
     $this->get(route('home'))
         ->assertOk()
         ->assertDontSee('id="payment-options"', false)
-        ->assertDontSee('Approved settlement options');
+        ->assertDontSee('Payment options');
 
     // In production with allowlisted admin methods enabled, only those local marks appear
     app(SiteSettingsService::class)->saveGroup('payments', [
@@ -280,7 +285,7 @@ it('renders compact footer settlement options strip with allowlisting, sample la
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee('Approved settlement options')
+        ->assertSee('Payment options')
         ->assertSee('images/payments/google_pay.svg', false)
         ->assertSee('images/payments/bank_transfer.svg', false)
         ->assertDontSee('images/payments/stripe.svg', false)
@@ -373,4 +378,24 @@ it('renders bounded route map surfaces on criteria and service pages with origin
     $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('data-route-preview-btn', false);
+});
+
+it('omits the public staging banner and seeds default staging admin, whatsapp, payment options, and fleet/chauffeur images', function (): void {
+    app()->call([app(StagingSyntheticFixturesSeeder::class), 'run']);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('Staging synthetic demo fixtures active')
+        ->assertDontSee('demo-ribbon', false)
+        ->assertDontSee('badge-demo', false)
+        ->assertSee('data-header-whatsapp', false)
+        ->assertSee('images/fleet/fleet-sedan-axio.png', false)
+        ->assertSee('images/chauffeurs/chauffeur-01.png', false)
+        ->assertSee('Payment options');
+
+    $admin = User::query()->where('email', 'admin@gmail.com')->first();
+    expect($admin)->not->toBeNull()
+        ->and($admin?->hasRole(StaffRole::OwnerAdmin->value))->toBeTrue()
+        ->and($admin?->must_change_password)->toBeFalse()
+        ->and(Hash::check('admin', (string) $admin?->password))->toBeTrue();
 });

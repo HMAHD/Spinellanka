@@ -31,14 +31,9 @@
   <div class="offer-stub">
     <span class="offer-stub-kicker">{{ $promotion->service_type?->label() ?? $promotion->scope->label() }}</span>
     <p class="offer-value">{{ $valueLabel }}</p>
-    @if($isDemoPromo || $isSamplePromo)
+    @if($isSamplePromo)
       <div class="badge-row">
-        @if($isDemoPromo)
-          <span class="badge badge-demo">Demo</span>
-        @endif
-        @if($isSamplePromo)
-          <span class="badge badge-sample" title="Unverified sample promotion card — excluded from production checkout until verified by Owner">Sample</span>
-        @endif
+        <span class="badge badge-sample" title="Unverified sample promotion card — excluded from production checkout until verified by Owner">Sample</span>
       </div>
     @else
       <span class="offer-stub-rule">Non-stacking</span>

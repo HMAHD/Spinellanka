@@ -49,9 +49,6 @@
             @if($activePromo)
               <span class="badge badge-saving">Promotion Included ({{ $activePromo->name }})</span>
             @endif
-            @if($isDemoDeal)
-              <span class="badge badge-demo">Demo</span>
-            @endif
             @if($isSampleDeal)
               <span class="badge badge-sample">Sample</span>
             @endif

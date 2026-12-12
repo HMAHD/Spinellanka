@@ -481,7 +481,9 @@ class ConfigurationPackageValidator
 
                 $disk = (string) $item['disk'];
                 $path = (string) $item['file_path'];
-                if (! Storage::disk($disk)->exists($path)) {
+                $isPublicAsset = (str_starts_with($path, 'images/') || str_starts_with($path, '/images/'))
+                    && is_file(public_path(ltrim($path, '/')));
+                if (! $isPublicAsset && ! Storage::disk($disk)->exists($path)) {
                     throw new ConfigurationValidationException("Approved production media file '{$disk}:{$path}' does not exist on storage disk.");
                 }
             }

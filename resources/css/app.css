@@ -6867,8 +6867,9 @@ dialog.package-dialog::backdrop {
 .footer-settlement-track {
   display: flex;
   width: max-content;
-  gap: 0.65rem;
-  animation: footer-settlement-marquee 28s linear infinite;
+  gap: 0;
+  will-change: transform;
+  animation: footer-settlement-marquee 24s linear infinite;
 }
 
 .footer-settlement:hover .footer-settlement-track,
@@ -6882,8 +6883,9 @@ dialog.package-dialog::backdrop {
   align-items: center;
   gap: 0.65rem;
   margin: 0;
-  padding: 0;
+  padding: 0 0.65rem 0 0;
   list-style: none;
+  flex-shrink: 0;
 }
 
 .footer-settlement-pill {

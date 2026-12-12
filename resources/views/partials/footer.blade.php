@@ -130,25 +130,27 @@
 
     @php
       $paymentOptions = $siteIdentity['paymentOptions'] ?? [];
-      $hasSamplePayment = collect($paymentOptions)->contains(static fn (array $item): bool => (bool) ($item['is_sample'] ?? false));
+      $loopPayments = (count($paymentOptions) > 1 && count($paymentOptions) < 8)
+        ? array_merge($paymentOptions, $paymentOptions)
+        : $paymentOptions;
     @endphp
     @if($paymentOptions !== [])
       <div
         id="payment-options"
         class="footer-settlement"
-        aria-label="{{ $hasSamplePayment ? 'Sample settlement options' : 'Approved settlement options' }}"
+        aria-label="Payment options"
         data-payment-strip
       >
         <div class="footer-settlement-head">
           <span class="footer-settlement-label">
-            {{ $hasSamplePayment ? 'Sample settlement options' : 'Approved settlement options' }}
+            Payment options
           </span>
           @if(count($paymentOptions) > 1)
             <button
               type="button"
               class="footer-settlement-toggle"
               data-payment-toggle
-              aria-label="Pause settlement options animation"
+              aria-label="Pause payment options animation"
             >Pause</button>
           @endif
         </div>
@@ -157,24 +159,21 @@
         <div class="footer-settlement-viewport" data-payment-viewport>
           <div class="footer-settlement-track" data-payment-track>
             <ul class="footer-settlement-list">
-              @foreach($paymentOptions as $option)
+              @foreach($loopPayments as $option)
                 <li class="footer-settlement-pill" data-payment-item>
                   <img
                     src="{{ asset($option['svg']) }}"
-                    alt="{{ $option['label'] }}@if(! empty($option['is_sample'])) (Sample)@endif"
+                    alt="{{ $option['label'] }}"
                     width="88"
                     height="32"
                     decoding="async"
                   >
-                  @if(! empty($option['is_sample']))
-                    <span class="footer-settlement-sample">Sample</span>
-                  @endif
                 </li>
               @endforeach
             </ul>
             @if(count($paymentOptions) > 1)
               <ul class="footer-settlement-list footer-settlement-dup" aria-hidden="true">
-                @foreach($paymentOptions as $option)
+                @foreach($loopPayments as $option)
                   <li class="footer-settlement-pill">
                     <img
                       src="{{ asset($option['svg']) }}"
@@ -183,9 +182,6 @@
                       height="32"
                       decoding="async"
                     >
-                    @if(! empty($option['is_sample']))
-                      <span class="footer-settlement-sample">Sample</span>
-                    @endif
                   </li>
                 @endforeach
               </ul>
