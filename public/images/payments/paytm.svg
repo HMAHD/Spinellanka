@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 32" role="img" aria-label="Paytm">
+  <rect width="88" height="32" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="44" y="20.5" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800">
+    <tspan fill="#002970">Pay</tspan><tspan fill="#00baf2">tm</tspan>
+  </text>
+</svg>
+
