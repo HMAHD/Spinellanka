@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Offers\Promotions;
 
+use App\Domain\Audit\Services\AuditService;
 use App\Domain\Booking\Enums\PromotionDiscountType;
 use App\Domain\Booking\Enums\PromotionScope;
 use App\Domain\Booking\Enums\PromotionStatus;
@@ -11,19 +12,25 @@ use App\Domain\Booking\ServiceType;
 use App\Domain\Identity\Permission;
 use App\Filament\Resources\Offers\Promotions\Pages\ManagePromotions;
 use App\Models\Promotion;
+use App\Models\User;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class PromotionResource extends Resource
@@ -38,7 +45,27 @@ class PromotionResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasPermissionTo(Permission::OffersManage->value) ?? false;
+        return auth()->user()?->can(Permission::OffersManage->value) ?? false;
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::canViewAny();
     }
 
     public static function form(Schema $schema): Schema
@@ -120,15 +147,13 @@ class PromotionResource extends Resource
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable()
+                    ->wrap()
                     ->weight('bold'),
-                TextColumn::make('code')
-                    ->searchable(),
-                TextColumn::make('scope')
-                    ->badge(),
-                TextColumn::make('discount_type')
-                    ->badge(),
-                TextColumn::make('discount_value')
-                    ->sortable(),
+                TextColumn::make('discount_summary')
+                    ->label('Value')
+                    ->getStateUsing(fn (Promotion $record): string => $record->discount_type === PromotionDiscountType::PercentageBasisPoints
+                        ? number_format($record->discount_value / 100, 1).'%'
+                        : sprintf('%s %.2f', $record->currency ?: 'USD', $record->discount_value / 100)),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (PromotionStatus $state): string => match ($state) {
@@ -136,18 +161,73 @@ class PromotionResource extends Resource
                         PromotionStatus::Draft => 'warning',
                         PromotionStatus::Archived => 'gray',
                     }),
+                TextColumn::make('sample_state')
+                    ->label('Origin')
+                    ->getStateUsing(fn (Promotion $record): string => $record->isSampleUnverified() ? 'Sample' : 'Verified')
+                    ->badge()
+                    ->color(fn (Promotion $record): string => $record->isSampleUnverified() ? 'warning' : 'success'),
+                TextColumn::make('code')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('scope')
+                    ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('discount_type')
+                    ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('discount_value')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('priority')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('starts_at')
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('ends_at')
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->options(PromotionStatus::class),
             ])
             ->actions([
+                Action::make('verify_sample')
+                    ->label('Verify Offer')
+                    ->icon(Heroicon::OutlinedCheckBadge)
+                    ->color('success')
+                    ->visible(fn (Promotion $record): bool => $record->isSampleUnverified())
+                    ->requiresConfirmation()
+                    ->modalHeading('Mark Sample Promotion Verified')
+                    ->modalDescription('Removes the Sample label and enables this promotion in live checkout calculation.')
+                    ->action(function (Promotion $record, AuditService $auditService): void {
+                        /** @var User|null $actor */
+                        $actor = auth()->user();
+                        $record->update([
+                            'is_sample' => false,
+                            'verified_at' => now(),
+                            'verified_by_user_id' => $actor?->id,
+                        ]);
+
+                        $auditService->record(
+                            action: 'promotion.sample_verified',
+                            actor: $actor,
+                            summary: "Verified starter promotion '{$record->name}'",
+                            auditable: $record
+                        );
+
+                        Notification::make()
+                            ->title('Promotion verified')
+                            ->success()
+                            ->send();
+                    }),
                 EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    DeleteAction::make(),
+                ])->label('More'),
             ]);
     }
 

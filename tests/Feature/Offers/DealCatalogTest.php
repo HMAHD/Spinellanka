@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Booking\Enums\DealStatus;
+use App\Domain\Booking\Enums\PromotionScope;
+use App\Domain\Booking\Enums\PromotionStatus;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Catalog\Services\DriverAssignmentService;
 use App\Domain\Catalog\Services\DriverService;
@@ -12,6 +14,7 @@ use App\Domain\Pricing\Services\ExchangeRateService;
 use App\Domain\Pricing\Services\PricingRuleService;
 use App\Domain\Pricing\Services\RentPolicyService;
 use App\Models\Deal;
+use App\Models\Promotion;
 use Carbon\Carbon;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Database\Seeders\StagingSyntheticFixturesSeeder;
@@ -152,8 +155,9 @@ test('synthetic staging fixtures seed deals across all four services rendered on
         ->assertSee('Airport Transfer')
         ->assertSee('Ride')
         ->assertSee('Rent')
-        ->assertSee('Deals')
-        ->assertSee('More');
+        ->assertSee('Offers')
+        ->assertSee('Our Fleet')
+        ->assertDontSee('id="more-menu"', false);
 
     $this->get(route('services.show', ['service' => ServiceType::AirportPickup->value]))
         ->assertOk()
@@ -178,4 +182,56 @@ test('synthetic staging fixtures seed deals across all four services rendered on
 
 test('admin panel configures collapsible desktop sidebar', function (): void {
     expect(Filament::getPanel('admin')->isSidebarCollapsibleOnDesktop())->toBeTrue();
+});
+
+test('deals index filters by promotion id with active banner and keeps production synthetic exclusion intact', function (): void {
+    $now = Carbon::parse('2026-12-10 12:00:00', 'Asia/Colombo');
+    Carbon::setTestNow($now);
+
+    $promoA = Promotion::factory()->create([
+        'code' => 'COAST-PROMO-10',
+        'name' => 'South Coast 10% Saver',
+        'scope' => PromotionScope::Service,
+        'service_type' => ServiceType::Ride,
+        'status' => PromotionStatus::Active,
+    ]);
+    $promoB = Promotion::factory()->create([
+        'code' => 'HILL-PROMO-15',
+        'name' => 'Hillside 15% Saver',
+        'scope' => PromotionScope::Service,
+        'service_type' => ServiceType::Ride,
+        'status' => PromotionStatus::Active,
+    ]);
+
+    Deal::factory()->create([
+        'slug' => 'coast-ride-deal',
+        'title' => 'Coast Route Verified Deal',
+        'service_type' => ServiceType::Ride,
+        'status' => DealStatus::Published,
+        'promotion_id' => $promoA->id,
+    ]);
+    Deal::factory()->create([
+        'slug' => 'hill-ride-deal',
+        'title' => 'Hill Route Verified Deal',
+        'service_type' => ServiceType::Ride,
+        'status' => DealStatus::Published,
+        'promotion_id' => $promoB->id,
+    ]);
+    Deal::factory()->create([
+        'slug' => 'synth-coast-ride',
+        'title' => 'Synthetic Coast Demo Deal',
+        'service_type' => ServiceType::Ride,
+        'status' => DealStatus::Published,
+        'promotion_id' => $promoA->id,
+    ]);
+
+    app()->detectEnvironment(fn (): string => 'production');
+
+    $response = $this->get(route('deals.index', ['promotion' => $promoA->id]));
+    $response->assertOk()
+        ->assertSee('Filtering by promotion:')
+        ->assertSee('South Coast 10% Saver')
+        ->assertSee('Coast Route Verified Deal')
+        ->assertDontSee('Hill Route Verified Deal')
+        ->assertDontSee('Synthetic Coast Demo Deal');
 });

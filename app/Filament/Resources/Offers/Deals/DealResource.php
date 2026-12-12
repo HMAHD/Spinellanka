@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Offers\Deals;
 
+use App\Domain\Audit\Services\AuditService;
 use App\Domain\Booking\Enums\DealStatus;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Identity\Permission;
 use App\Filament\Resources\Offers\Deals\Pages\ManageDeals;
 use App\Models\Deal;
+use App\Models\User;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -18,13 +22,16 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class DealResource extends Resource
@@ -39,7 +46,27 @@ class DealResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasPermissionTo(Permission::OffersManage->value) ?? false;
+        return auth()->user()?->can(Permission::OffersManage->value) ?? false;
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::canViewAny();
     }
 
     public static function form(Schema $schema): Schema
@@ -129,6 +156,7 @@ class DealResource extends Resource
                 TextColumn::make('title')
                     ->searchable()
                     ->sortable()
+                    ->wrap()
                     ->weight('bold'),
                 TextColumn::make('service_type')
                     ->badge(),
@@ -139,21 +167,67 @@ class DealResource extends Resource
                         DealStatus::Draft => 'warning',
                         DealStatus::Archived => 'gray',
                     }),
+                TextColumn::make('sample_state')
+                    ->label('Origin')
+                    ->getStateUsing(fn (Deal $record): string => $record->isSampleUnverified() ? 'Sample' : 'Verified')
+                    ->badge()
+                    ->color(fn (Deal $record): string => $record->isSampleUnverified() ? 'warning' : 'success'),
                 IconColumn::make('is_featured')
                     ->label('Featured')
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('priority')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('published_at')
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('expires_at')
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->options(DealStatus::class),
+                SelectFilter::make('service_type')
+                    ->options(ServiceType::class),
             ])
             ->actions([
+                Action::make('verify_sample')
+                    ->label('Verify & Publish')
+                    ->icon(Heroicon::OutlinedCheckBadge)
+                    ->color('success')
+                    ->visible(fn (Deal $record): bool => $record->isSampleUnverified())
+                    ->requiresConfirmation()
+                    ->modalHeading('Mark Starter Package Verified')
+                    ->modalDescription('Removes the public Sample badge and protects this package from starter-content refreshes.')
+                    ->action(function (Deal $record, AuditService $auditService): void {
+                        /** @var User|null $actor */
+                        $actor = auth()->user();
+                        $record->update([
+                            'is_sample' => false,
+                            'verified_at' => now(),
+                            'verified_by_user_id' => $actor?->id,
+                        ]);
+
+                        $auditService->record(
+                            action: 'deal.sample_verified',
+                            actor: $actor,
+                            summary: "Verified starter deal '{$record->title}' and removed Sample label",
+                            auditable: $record
+                        );
+
+                        Notification::make()
+                            ->title('Package verified')
+                            ->success()
+                            ->send();
+                    }),
                 EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    DeleteAction::make(),
+                ])->label('More'),
             ]);
     }
 

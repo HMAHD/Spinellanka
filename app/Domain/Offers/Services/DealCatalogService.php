@@ -7,6 +7,7 @@ namespace App\Domain\Offers\Services;
 use App\Domain\Booking\Enums\DealStatus;
 use App\Domain\Booking\ServiceType;
 use App\Models\Deal;
+use App\Models\Promotion;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -14,17 +15,22 @@ use Illuminate\Database\Eloquent\Collection;
 class DealCatalogService
 {
     /**
-     * Retrieve all active, published deals with optional service and destination filters.
+     * Retrieve all active, published deals with optional service, destination, and promotion filters.
      *
      * @return Collection<int, Deal>
      */
-    public function getPublishedDeals(?ServiceType $serviceType = null, ?string $destination = null): Collection
-    {
+    public function getPublishedDeals(
+        ?ServiceType $serviceType = null,
+        ?string $destination = null,
+        ?int $promotionId = null,
+        ?int $limit = null,
+    ): Collection {
         $now = Carbon::now('Asia/Colombo');
 
         $query = Deal::query()
             ->with(['promotion'])
             ->where('status', DealStatus::Published)
+            ->excludeSyntheticInProduction()
             ->where(function (Builder $sub) use ($now): void {
                 $sub->whereNull('published_at')->orWhere('published_at', '<=', $now);
             })
@@ -34,6 +40,10 @@ class DealCatalogService
 
         if ($serviceType !== null) {
             $query->where('service_type', $serviceType->value);
+        }
+
+        if ($promotionId !== null) {
+            $query->where('promotion_id', $promotionId);
         }
 
         if ($destination !== null && trim($destination) !== '') {
@@ -46,10 +56,15 @@ class DealCatalogService
             });
         }
 
-        return $query->orderByDesc('priority')
+        $query->orderByDesc('priority')
             ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->get();
+            ->orderByDesc('id');
+
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        return $query->get();
     }
 
     /**
@@ -63,6 +78,7 @@ class DealCatalogService
             ->with(['promotion'])
             ->where('slug', $slug)
             ->where('status', DealStatus::Published)
+            ->excludeSyntheticInProduction()
             ->where(function (Builder $sub) use ($now): void {
                 $sub->whereNull('published_at')->orWhere('published_at', '<=', $now);
             })
@@ -85,6 +101,7 @@ class DealCatalogService
             ->with(['promotion'])
             ->where('status', DealStatus::Published)
             ->where('is_featured', true)
+            ->excludeSyntheticInProduction()
             ->where(function (Builder $sub) use ($now): void {
                 $sub->whereNull('published_at')->orWhere('published_at', '<=', $now);
             })
@@ -95,6 +112,31 @@ class DealCatalogService
             ->orderByDesc('published_at')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Retrieve active published promotions for public showcase, excluding synthetic entries in production.
+     *
+     * @return Collection<int, Promotion>
+     */
+    public function getActivePromotions(?ServiceType $serviceType = null, ?int $limit = null): Collection
+    {
+        $query = Promotion::query()
+            ->active()
+            ->excludeSyntheticInProduction()
+            ->withCount('deals');
+
+        if ($serviceType !== null) {
+            $query->where('service_type', $serviceType->value);
+        }
+
+        $query->orderByDesc('priority')->orderByDesc('id');
+
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        return $query->get();
     }
 
     /**
