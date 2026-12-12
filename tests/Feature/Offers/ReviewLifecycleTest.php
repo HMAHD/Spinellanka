@@ -13,6 +13,7 @@ use App\Models\BookingContact;
 use App\Models\OutboxEvent;
 use App\Models\Review;
 use Carbon\Carbon;
+use Database\Seeders\SampleReviewsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -147,12 +148,36 @@ test('homepage only displays verified reviews when published and featured', func
     $home = $this->get(route('home'));
     $home->assertOk()
         ->assertDontSee('Pending Traveler')
-        ->assertDontSee('Traveler Experiences'); // Section completely omitted when no published featured reviews
+        ->assertSee('No verified traveler reviews published yet');
+
+    // Sample or unverified reviews must never leak into production public surfaces
+    app()->detectEnvironment(fn () => 'production');
+    Review::factory()->create([
+        'booking_id' => null,
+        'traveler_name' => 'Sample Reviewer Production Check',
+        'service_type' => ServiceType::Ride,
+        'rating' => 5,
+        'title' => 'Sample feedback must hide in production',
+        'review_text' => 'Hidden when live.',
+        'status' => ReviewStatus::Published,
+        'is_featured' => true,
+        'is_sample' => true,
+        'verified_trip' => false,
+    ]);
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('Sample Reviewer Production Check')
+        ->assertSee('No verified traveler reviews published yet');
+
+    app()->detectEnvironment(fn () => 'testing');
 
     // Moderate and publish review
     $pendingReview->update([
         'status' => ReviewStatus::Published,
         'is_featured' => true,
+        'is_sample' => false,
+        'verified_trip' => true,
+        'display_order' => 1,
         'submitted_at' => Carbon::now('Asia/Colombo'),
     ]);
 
@@ -160,7 +185,28 @@ test('homepage only displays verified reviews when published and featured', func
     $homePublished->assertOk()
         ->assertSee('Traveler Experiences')
         ->assertSee('Pending Traveler')
+        ->assertSee('Verified trip')
         ->assertSee('Pending feedback should not be public.')
-        ->assertSee('Verified Journey')
-        ->assertDontSee('Trustpilot');
+        ->assertDontSee('★ 4.9 on Trustpilot');
+});
+
+test('review service ordering and sample reviews seeder behave deterministically and respect production guards', function (): void {
+    (new SampleReviewsSeeder)->run();
+    (new SampleReviewsSeeder)->run();
+
+    expect(Review::where('is_sample', true)->count())->toBe(4);
+
+    // Ordering respects display_order ascending
+    $published = $this->reviewService->getPublishedReviews();
+    expect($published->pluck('display_order')->all())->toBe([1, 2, 3, 4]);
+
+    // Update display order and verifyReview flow
+    $first = $published->firstOrFail();
+    $this->reviewService->updateDisplayOrder($first, 10);
+    expect($first->fresh()->display_order)->toBe(10);
+
+    // Production excludes sample reviews seeded for staging
+    app()->detectEnvironment(fn () => 'production');
+    expect($this->reviewService->getPublishedReviews())->toBeEmpty()
+        ->and($this->reviewService->getFeaturedReviews())->toBeEmpty();
 });
