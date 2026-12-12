@@ -55,9 +55,6 @@
               <div class="vehicle-card-body">
                 <div class="badge-row">
                   <span class="badge badge-service">{{ $vehicle->vehicle_type->getLabel() }}</span>
-                  @if($isSynthVehicle)
-                    <span class="badge badge-demo">Demo</span>
-                  @endif
                 </div>
 
                 <h3><a class="fleet-title-link" href="{{ route('fleet.show', $vehicle) }}">{{ $vehicle->public_name }}</a></h3>

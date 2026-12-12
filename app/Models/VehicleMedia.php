@@ -75,6 +75,10 @@ class VehicleMedia extends Model
      */
     public function getUrl(): string
     {
+        if (str_starts_with($this->file_path, 'images/') || str_starts_with($this->file_path, '/images/')) {
+            return asset(ltrim($this->file_path, '/'));
+        }
+
         return Storage::disk($this->disk)->url($this->file_path);
     }
 }

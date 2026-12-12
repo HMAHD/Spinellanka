@@ -517,6 +517,11 @@ it('rejects unknown vehicle_internal_fleet_id/extra_slug or malformed extras/rat
     $updated = $base;
     $updated['payload']['vehicles'][4]['internal_fleet_id'] = 'SYNTH-VEH-06'; // reuses plate SYNTH-0005 of unbooked SYNTH-VEH-05
     $updated['payload']['vehicles'][0]['fuel_tank_capacity_litres'] = 60;
+    foreach ($updated['payload']['vehicle_media'] as $idx => $mediaItem) {
+        if (($mediaItem['vehicle_internal_fleet_id'] ?? null) === 'SYNTH-VEH-05') {
+            $updated['payload']['vehicle_media'][$idx]['vehicle_internal_fleet_id'] = 'SYNTH-VEH-06';
+        }
+    }
     $updated['checksum_sha256'] = $canonicalizer->computeChecksum($updated);
 
     $drift = $service->validateAndDryRun($updated);

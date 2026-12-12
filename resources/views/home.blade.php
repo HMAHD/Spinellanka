@@ -122,9 +122,6 @@
       <section id="home-launcher" class="hero-launcher" data-booking-launcher aria-label="Quick trip launcher">
         <form id="home-launcher-form" method="GET" action="{{ route('booking.ride') }}">
           <div class="badge-row">
-            @if(! empty($isStagingSynthetic))
-              <span class="badge badge-demo">Demo prefill</span>
-            @endif
             <strong id="launcher-service-title" class="launcher-service-heading">{{ $launcherConfig['ride']['title'] }}</strong>
             <span class="help-inline">Carries your route &amp; dates straight into live vehicle availability.</span>
           </div>
@@ -357,9 +354,6 @@
               <div class="vehicle-card-body">
                 <div class="badge-row">
                   <span class="badge badge-service">{{ $vehicle->vehicle_type->getLabel() }}</span>
-                  @if($isSynthVehicle)
-                    <span class="badge badge-demo">Demo</span>
-                  @endif
                 </div>
                 <h3>{{ $vehicle->public_name }}</h3>
                 <ul class="vehicle-facts">
@@ -398,9 +392,19 @@
             @endphp
             <article class="driver-row">
               <div class="driver-portrait">
-                @if($driver->portrait_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($driver->portrait_path))
+                @php
+                  $driverPortraitUrl = null;
+                  if ($driver->portrait_path) {
+                    if (str_starts_with($driver->portrait_path, 'images/') || str_starts_with($driver->portrait_path, '/images/')) {
+                      $driverPortraitUrl = asset(ltrim($driver->portrait_path, '/'));
+                    } elseif (\Illuminate\Support\Facades\Storage::disk('public')->exists($driver->portrait_path)) {
+                      $driverPortraitUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($driver->portrait_path);
+                    }
+                  }
+                @endphp
+                @if($driverPortraitUrl)
                   <img
-                    src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($driver->portrait_path) }}"
+                    src="{{ $driverPortraitUrl }}"
                     alt="{{ $driver->public_name }}"
                     width="88"
                     height="88"
@@ -413,9 +417,6 @@
               <div class="driver-row-body">
                 <div class="badge-row">
                   <span class="badge badge-service">Chauffeur</span>
-                  @if($isSynthDriver)
-                    <span class="badge badge-demo">Demo</span>
-                  @endif
                 </div>
                 <h3>{{ $driver->public_name }}</h3>
                 @if(is_array($driver->public_trust_facts) && count($driver->public_trust_facts) > 0)

@@ -12,6 +12,7 @@ use App\Domain\Booking\ServiceType;
 use App\Domain\Identity\Role as StaffRole;
 use App\Domain\Catalog\Enums\DriverStatus;
 use App\Domain\Catalog\Enums\ExtraPricingType;
+use App\Domain\Catalog\Enums\MediaType;
 use App\Domain\Catalog\Enums\TransmissionType;
 use App\Domain\Catalog\Enums\VehicleStatus;
 use App\Domain\Catalog\Enums\VehicleType;
@@ -24,6 +25,7 @@ use App\Domain\Pricing\Enums\PricingUnit;
 use App\Domain\Pricing\Services\ExchangeRateService;
 use App\Domain\Pricing\Services\PricingRuleService;
 use App\Domain\Pricing\Services\RentPolicyService;
+use App\Domain\Settings\Services\SiteSettingsService;
 use App\Models\Deal;
 use App\Models\Driver;
 use App\Models\Extra;
@@ -31,6 +33,7 @@ use App\Models\PricingRule;
 use App\Models\Promotion;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleMedia;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -197,20 +200,46 @@ class StagingSyntheticFixturesSeeder extends Seeder
             ],
         ];
 
+        $vehicleMediaMap = [
+            'SYNTH-VEH-01' => ['file_path' => 'images/fleet/fleet-sedan-axio.png', 'alt_text' => 'Silver Toyota Axio Hybrid executive sedan along coastal Sri Lanka avenue'],
+            'SYNTH-VEH-02' => ['file_path' => 'images/fleet/fleet-van-kdh.png', 'alt_text' => 'Pearl-white Toyota HiAce KDH touring van outside tropical resort pavilion'],
+            'SYNTH-VEH-03' => ['file_path' => 'images/fleet/fleet-suv-outlander.png', 'alt_text' => 'Dark blue Mitsubishi Outlander SUV overlooking Sri Lankan tea hills'],
+            'SYNTH-VEH-04' => ['file_path' => 'images/fleet/fleet-minivan-every.png', 'alt_text' => 'White Suzuki Every Wagon minivan near southern Sri Lanka coastal promenade'],
+            'SYNTH-VEH-05' => ['file_path' => 'images/fleet/fleet-compact-swift.png', 'alt_text' => 'Metallic red Suzuki Swift compact hatchback in Colombo courtyard driveway'],
+        ];
+
         $vehicles = [];
         foreach ($vehicleDefinitions as $def) {
             $existing = Vehicle::where('internal_fleet_id', $def['internal_fleet_id'])->first();
-            $vehicles[$def['internal_fleet_id']] = $existing === null
+            $vehicle = $existing === null
                 ? $vehicleService->createVehicle($def)
                 : $vehicleService->updateVehicle($existing, $def);
+            $vehicles[$def['internal_fleet_id']] = $vehicle;
+
+            $mediaDef = $vehicleMediaMap[$def['internal_fleet_id']];
+            VehicleMedia::query()->firstOrCreate(
+                [
+                    'vehicle_id' => $vehicle->id,
+                    'file_path' => $mediaDef['file_path'],
+                ],
+                [
+                    'disk' => 'public',
+                    'media_type' => MediaType::ExteriorFront,
+                    'alt_text' => $mediaDef['alt_text'],
+                    'photographer' => 'Spinellanka Editorial Staging Art',
+                    'usage_rights' => 'Staging approved',
+                    'sort_order' => 1,
+                    'is_approved' => true,
+                ],
+            );
         }
 
         // 4. Synthetic public-safe permanent drivers for chauffeured vehicles (zero real PII)
         $driverMap = [
-            'SYNTH-VEH-01' => ['public_name' => 'Synthetic Chauffeur 01', 'full_name' => 'SYNTH-DRIVER-01', 'phone' => '+94000000001'],
-            'SYNTH-VEH-02' => ['public_name' => 'Synthetic Chauffeur 02', 'full_name' => 'SYNTH-DRIVER-02', 'phone' => '+94000000002'],
-            'SYNTH-VEH-03' => ['public_name' => 'Synthetic Chauffeur 03', 'full_name' => 'SYNTH-DRIVER-03', 'phone' => '+94000000003'],
-            'SYNTH-VEH-04' => ['public_name' => 'Synthetic Chauffeur 04', 'full_name' => 'SYNTH-DRIVER-04', 'phone' => '+94000000004'],
+            'SYNTH-VEH-01' => ['public_name' => 'Synthetic Chauffeur 01', 'full_name' => 'SYNTH-DRIVER-01', 'phone' => '+94000000001', 'portrait_path' => 'images/chauffeurs/chauffeur-01.png'],
+            'SYNTH-VEH-02' => ['public_name' => 'Synthetic Chauffeur 02', 'full_name' => 'SYNTH-DRIVER-02', 'phone' => '+94000000002', 'portrait_path' => 'images/chauffeurs/chauffeur-02.png'],
+            'SYNTH-VEH-03' => ['public_name' => 'Synthetic Chauffeur 03', 'full_name' => 'SYNTH-DRIVER-03', 'phone' => '+94000000003', 'portrait_path' => 'images/chauffeurs/chauffeur-03.png'],
+            'SYNTH-VEH-04' => ['public_name' => 'Synthetic Chauffeur 04', 'full_name' => 'SYNTH-DRIVER-04', 'phone' => '+94000000004', 'portrait_path' => 'images/chauffeurs/chauffeur-04.png'],
         ];
 
         foreach ($driverMap as $fleetId => $dData) {
@@ -221,9 +250,12 @@ class StagingSyntheticFixturesSeeder extends Seeder
                     'public_name' => $dData['public_name'],
                     'full_name' => $dData['full_name'],
                     'phone' => $dData['phone'],
+                    'portrait_path' => $dData['portrait_path'],
                     'status' => DriverStatus::Active->value,
                     'public_trust_facts' => ['Staging synthetic driver fixture'],
                 ]);
+            } elseif (blank($driver->portrait_path)) {
+                $driver->update(['portrait_path' => $dData['portrait_path']]);
             }
 
             if (! $vehicle->driverAssignments()->where('is_permanent', true)->whereNull('ends_at')->exists()) {
@@ -557,6 +589,19 @@ class StagingSyntheticFixturesSeeder extends Seeder
         );
         if (! $stagingAdmin->hasRole($ownerRole->name)) {
             $stagingAdmin->assignRole($ownerRole);
+        }
+
+        // 9. Ensure header WhatsApp CTA and full payment options strip are configured in staging
+        $siteSettings = app(SiteSettingsService::class);
+        if (blank($siteSettings->get('contact.whatsapp'))) {
+            $siteSettings->saveGroup('contact', [
+                'contact.whatsapp' => '+94 71 377 8888',
+            ], $stagingAdmin, 'staging.contact_seeded');
+        }
+        if (blank($siteSettings->get('payments.enabled_methods'))) {
+            $siteSettings->saveGroup('payments', [
+                'payments.enabled_methods' => 'google_pay,apple_pay,paypal,stripe,paytm,bank_transfer,visa,mastercard,amex,lankaqr,cash_on_arrival',
+            ], $stagingAdmin, 'staging.payments_seeded');
         }
     }
 }
