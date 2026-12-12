@@ -31,7 +31,7 @@ class MfaPolicyService
             return false;
         }
 
-        return ! app()->environment('local');
+        return ! app()->environment(['local', 'staging']);
     }
 
     /**
@@ -49,7 +49,7 @@ class MfaPolicyService
             ];
         }
 
-        $envDefault = ! app()->environment('local');
+        $envDefault = ! app()->environment(['local', 'staging']);
 
         return [
             'required' => $envDefault,

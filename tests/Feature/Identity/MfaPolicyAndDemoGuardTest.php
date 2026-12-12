@@ -36,6 +36,10 @@ test('mfa policy defaults to required outside local and optional in local, while
         expect($policyService->isMfaRequired())->toBeFalse()
             ->and($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
 
+        app()->detectEnvironment(fn (): string => 'staging');
+        expect($policyService->isMfaRequired())->toBeFalse()
+            ->and($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
+
         app()->detectEnvironment(fn (): string => 'production');
         expect($policyService->isMfaRequired())->toBeTrue()
             ->and($panel->isMultiFactorAuthenticationRequired())->toBeTrue();
