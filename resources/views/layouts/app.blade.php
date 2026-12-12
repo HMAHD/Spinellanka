@@ -34,15 +34,6 @@
     </div>
   </div>
 
-  @if(! app()->isProduction() && ($isStagingSynthetic ?? false))
-    <div class="demo-ribbon" role="note" aria-label="Staging synthetic fixture notice">
-      <div class="demo-ribbon-inner">
-        <span><strong>Staging synthetic demo fixtures active</strong></span>
-        <span>Advance bookings only · Asia/Colombo · production excludes synthetic fixtures automatically</span>
-      </div>
-    </div>
-  @endif
-
   <header class="site-header" data-site-header>
     <div class="site-header-inner">
       <a class="brand" href="{{ route('home') }}" aria-label="{{ $siteBrandName }} home">

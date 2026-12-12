@@ -8,11 +8,15 @@ use App\Domain\Booking\Enums\ReviewSource;
 use App\Domain\Booking\Enums\ReviewStatus;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Content\Services\StarterContentService;
+use App\Domain\Identity\Role as StaffRole;
 use App\Domain\Settings\Services\SiteSettingsService;
 use App\Models\Deal;
 use App\Models\Promotion;
 use App\Models\Review;
+use App\Models\User;
+use Database\Seeders\StagingSyntheticFixturesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
@@ -373,4 +377,19 @@ it('renders bounded route map surfaces on criteria and service pages with origin
     $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('data-route-preview-btn', false);
+});
+
+it('omits the public staging banner and seeds the default staging admin when staging fixtures run', function (): void {
+    app()->call([app(StagingSyntheticFixturesSeeder::class), 'run']);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertDontSee('Staging synthetic demo fixtures active')
+        ->assertDontSee('demo-ribbon', false);
+
+    $admin = User::query()->where('email', 'admin@gmail.com')->first();
+    expect($admin)->not->toBeNull()
+        ->and($admin?->hasRole(StaffRole::OwnerAdmin->value))->toBeTrue()
+        ->and($admin?->must_change_password)->toBeFalse()
+        ->and(Hash::check('admin', (string) $admin?->password))->toBeTrue();
 });

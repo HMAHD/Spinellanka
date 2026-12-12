@@ -9,6 +9,7 @@ use App\Domain\Booking\Enums\PromotionDiscountType;
 use App\Domain\Booking\Enums\PromotionScope;
 use App\Domain\Booking\Enums\PromotionStatus;
 use App\Domain\Booking\ServiceType;
+use App\Domain\Identity\Role as StaffRole;
 use App\Domain\Catalog\Enums\DriverStatus;
 use App\Domain\Catalog\Enums\ExtraPricingType;
 use App\Domain\Catalog\Enums\TransmissionType;
@@ -28,10 +29,13 @@ use App\Models\Driver;
 use App\Models\Extra;
 use App\Models\PricingRule;
 use App\Models\Promotion;
+use App\Models\User;
 use App\Models\Vehicle;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use RuntimeException;
+use Spatie\Permission\Models\Role as SpatieRole;
 
 /**
  * CHG-003: Staging-only synthetic fixtures for Phase 16 reconciliation and journey verification.
@@ -536,6 +540,23 @@ class StagingSyntheticFixturesSeeder extends Seeder
 
         if ($rideDeal->promotion_id !== $ridePromo->id) {
             $rideDeal->update(['promotion_id' => $ridePromo->id]);
+        }
+
+        // 8. Default staging Owner/Admin account (non-production only)
+        $ownerRole = SpatieRole::findOrCreate(StaffRole::OwnerAdmin->value, 'web');
+        $stagingAdmin = User::query()->firstOrCreate(
+            ['email' => 'admin@gmail.com'],
+            [
+                'name' => 'Admin',
+                'password' => Hash::make('admin'),
+                'is_active' => true,
+                'must_change_password' => false,
+                'is_demo_account' => false,
+                'token_version' => 1,
+            ],
+        );
+        if (! $stagingAdmin->hasRole($ownerRole->name)) {
+            $stagingAdmin->assignRole($ownerRole);
         }
     }
 }
