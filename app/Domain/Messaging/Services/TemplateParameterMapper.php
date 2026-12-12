@@ -6,6 +6,7 @@ namespace App\Domain\Messaging\Services;
 
 use App\Domain\Booking\Enums\ContactType;
 use App\Domain\Booking\ServiceType;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Models\AirportPickupDetail;
 use App\Models\AirportTransferDetail;
 use App\Models\Booking;
@@ -62,7 +63,7 @@ class TemplateParameterMapper
         $customerName = $booker?->first_name ?: 'Valued Guest';
 
         $statusUrl = (string) ($extraPayload['status_url'] ?? '');
-        $supportContact = (string) (config('services.messaging.support_contact') ?? config('booking.support_phone', 'support@spinellanka.com'));
+        $supportContact = app(RuntimeProviderConfig::class)->supportContactLabel();
 
         $reason = (string) ($extraPayload['decline_reason']
             ?? $extraPayload['cancellation_reason']

@@ -512,21 +512,31 @@ class ManualBookingService
                     'order' => $stop->stopOrder,
                     'location' => $stop->locationText,
                     'wait' => $stop->plannedWaitingMinutes,
+                    'latitude' => $stop->latitude !== null ? round($stop->latitude, 6) : null,
+                    'longitude' => $stop->longitude !== null ? round($stop->longitude, 6) : null,
                 ];
             }
-            $payloadData = [
-                'type' => 'ride',
-                'pickup_time' => $criteria->pickupTime->setTimezone('Asia/Colombo')->format('Y-m-d H:i:s'),
-                'origin_text' => $criteria->originText,
-                'destination_text' => $criteria->destinationText,
-                'has_return' => $criteria->hasReturn,
-                'return_pickup_time' => $criteria->returnPickupTime ? $criteria->returnPickupTime->setTimezone('Asia/Colombo')->format('Y-m-d H:i:s') : null,
-                'passenger_count' => $criteria->passengerCount,
-                'luggage_count' => $criteria->luggageCount,
-                'stops' => $stopsData,
-                'vehicle_id' => $vehicle->id,
-                'total_amount_minor_units' => $estimate?->total_amount_minor_units,
-            ];
+            $payloadData = Booking::buildRideRequestHashPayload(
+                pickupTime: $criteria->pickupTime,
+                originText: $criteria->originText,
+                destinationText: $criteria->destinationText,
+                hasReturn: $criteria->hasReturn,
+                returnPickupTime: $criteria->returnPickupTime,
+                passengerCount: $criteria->passengerCount,
+                luggageCount: $criteria->luggageCount,
+                stopsData: $stopsData,
+                vehicleId: $vehicle->id,
+                totalAmountMinorUnits: $estimate?->total_amount_minor_units,
+                originLat: $criteria->originLat,
+                originLng: $criteria->originLng,
+                destinationLat: $criteria->destinationLat,
+                destinationLng: $criteria->destinationLng,
+                outboundDistanceKm: $criteria->outboundDistanceKm,
+                outboundDurationMinutes: $criteria->outboundDurationMinutes,
+                returnDistanceKm: $criteria->returnDistanceKm,
+                returnDurationMinutes: $criteria->returnDurationMinutes,
+                routeMapData: null,
+            );
             $requestHash = hash('sha256', serialize($payloadData));
 
             $now = Carbon::now('Asia/Colombo');
