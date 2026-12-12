@@ -30,11 +30,15 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'email',
         'password',
         'is_active',
+        'must_change_password',
+        'is_demo_account',
         'token_version',
     ];
 
     protected $attributes = [
         'is_active' => true,
+        'must_change_password' => false,
+        'is_demo_account' => false,
         'token_version' => 1,
         'app_authentication_secret' => null,
         'app_authentication_recovery_codes' => null,
@@ -54,6 +58,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
+            'is_demo_account' => 'boolean',
             'token_version' => 'integer',
         ];
     }
