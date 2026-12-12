@@ -1,0 +1,12 @@
+# Spinellanka Public UI & Admin Dashboard Refinement (2026-12-12)
+
+## Scope
+- **Public Homepage:** Default hero service selection to `Ride` with immediate quick-trip inputs visible (no neutral empty prompt), remove hero trust-rule pills (keeping them in Process & Footer), concisely reword oversized policy blocks at body scale (`~16–18px`), refine compact scannable service & package cards with unique imagery, surface Discoverable Traveler Reviews (published/verified only in production; clearly labeled `Sample` in demo/local; honest empty state if empty), replace homepage inline credits with an accessible horizontal Payment Options strip sourced from managed payment settings, and display verified SLTDA (`SLTDA/SQA/PRO/TA/01174`) and Company (`PV00302197`) registrations in the footer plus `/credits`.
+- **Service Pages (`/services/{service}`):** Action-first layout immediately after the service banner — full two-column Ride planning surface (left inputs + add/reorder stops + Check available vehicles; right working route map + attribution; mobile stacks inputs -> map -> submit), compact Rent & Airport Transfer / Airport Pickup prefill panels with simplified CTA wording (`Book a Ride`, `Rent a Vehicle`, `Check available vehicles`), followed by packages, promotions, service-scoped reviews, process rules, and cross-links.
+- **Admin Dashboard (`App\Filament\Pages\Dashboard`):** Remove standalone Account/Sign-Out card (`AccountWidget`) and `ProviderReadinessWidget` from Dashboard (keeping Sign Out in the account menu and Provider Readiness in Configuration / Provider Settings). Add role-aware native Filament `ChartWidget` analytics capped at at most 3 visible charts per user, with bounded 30-day/7-day `Asia/Colombo` queries, `BookingView`/`FleetView`/`PaymentView` permission gates, and strict per-currency settled payment separation.
+
+## Data & Security Boundaries
+- `Review::scopeExcludeSyntheticInProduction()` and `ReviewService` block unverified or `is_sample` reviews in production while enabling CRUD/verify/publish/unpublish/ordering in `ReviewResource`.
+- Payment Options strip displays only configured/enabled methods (`payments.enabled_methods` + live gateway credentials) in production and visibly marks demo fallback options `Sample` in non-production.
+- Generated editorial package images are illustrative service imagery (`BrandMediaRegistry` `package.*` slots + replaceable upload workflow) and are never bound to physical `Vehicle` fleet records.
+
