@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" role="img" aria-label="Synthetic staging illustration of Family MPV (SYNTH-005)">
+  <rect width="480" height="240" fill="#0C1445"/>
+  <line x1="28" y1="186" x2="452" y2="186" stroke="#334180" stroke-width="2"/>
+  <path d="M60 154 L72 94 Q80 76 106 76 L296 76 Q316 76 340 104 L364 124 L408 134 Q418 138 418 154 L418 172 L58 172 Z" fill="#F8FAFC"/>
+  <path d="M88 88 L152 88 L152 120 L78 120 Z" fill="#18235D"/>
+  <path d="M164 88 L238 88 L238 120 L164 120 Z" fill="#18235D"/>
+  <path d="M250 88 L298 88 L330 120 L250 120 Z" fill="#18235D"/>
+  <circle cx="128" cy="172" r="25" fill="#0C1445" stroke="#FBBF24" stroke-width="6"/>
+  <circle cx="128" cy="172" r="10" fill="#CBD5E1"/>
+  <circle cx="352" cy="172" r="25" fill="#0C1445" stroke="#FBBF24" stroke-width="6"/>
+  <circle cx="352" cy="172" r="10" fill="#CBD5E1"/>
+  <rect x="18" y="18" width="128" height="24" rx="4" fill="#18235D" stroke="#FBBF24" stroke-width="1"/>
+  <text x="82" y="34" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FBBF24">SYNTH-005 · DEMO</text>
+</svg>
+

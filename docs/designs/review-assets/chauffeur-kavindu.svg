@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-label="Stylized synthetic portrait illustration for Kavindu R.">
+  <rect width="320" height="320" rx="24" fill="#18235D"/>
+  <path d="M0 232 L95 190 L185 225 L265 182 L320 212 L320 320 L0 320 Z" fill="#0C1445"/>
+  <path d="M74 320 C78 246 114 218 160 218 C206 218 242 246 246 320 Z" fill="#0F172A"/>
+  <path d="M134 218 L160 264 L186 218 Z" fill="#FFFFFF"/>
+  <path d="M154 232 L166 232 L163 266 L157 266 Z" fill="#FBBF24"/>
+  <rect x="142" y="176" width="36" height="48" rx="16" fill="#C68861"/>
+  <ellipse cx="160" cy="134" rx="43" ry="50" fill="#D1956E"/>
+  <path d="M117 124 C117 84 136 66 162 66 C188 66 204 86 203 122 C192 104 176 96 154 98 C136 100 124 110 117 124 Z" fill="#0F172A"/>
+  <circle cx="143" cy="134" r="4" fill="#0C1445"/>
+  <circle cx="177" cy="134" r="4" fill="#0C1445"/>
+  <path d="M148 158 Q160 165 172 158" fill="none" stroke="#6E3B1F" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="16" y="16" width="66" height="26" rx="13" fill="#FBBF24"/>
+  <text x="49" y="33" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0C1445">DEMO</text>
+</svg>
+

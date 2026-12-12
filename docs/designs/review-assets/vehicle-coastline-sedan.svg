@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" role="img" aria-label="Synthetic staging illustration of Coastline Sedan (SYNTH-001)">
+  <rect width="480" height="240" fill="#0C1445"/>
+  <line x1="28" y1="186" x2="452" y2="186" stroke="#334180" stroke-width="2"/>
+  <path d="M68 156 L96 128 L148 92 Q162 84 184 84 L286 84 Q306 84 326 106 L354 126 L404 134 Q416 138 416 154 L416 172 L64 172 Q60 162 68 156 Z" fill="#FFFFFF"/>
+  <path d="M158 96 L216 96 L216 126 L124 126 Z" fill="#18235D"/>
+  <path d="M228 96 L282 96 Q298 96 318 114 L334 126 L228 126 Z" fill="#18235D"/>
+  <rect x="220" y="136" width="18" height="4" rx="2" fill="#94A3B8"/>
+  <circle cx="134" cy="172" r="25" fill="#0C1445" stroke="#FBBF24" stroke-width="6"/>
+  <circle cx="134" cy="172" r="10" fill="#CBD5E1"/>
+  <circle cx="348" cy="172" r="25" fill="#0C1445" stroke="#FBBF24" stroke-width="6"/>
+  <circle cx="348" cy="172" r="10" fill="#CBD5E1"/>
+  <rect x="18" y="18" width="128" height="24" rx="4" fill="#18235D" stroke="#FBBF24" stroke-width="1"/>
+  <text x="82" y="34" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FBBF24">SYNTH-001 · DEMO</text>
+</svg>
+
