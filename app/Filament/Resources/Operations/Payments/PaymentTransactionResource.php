@@ -111,11 +111,12 @@ class PaymentTransactionResource extends Resource
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('booking.reference')
-                    ->label('Booking Ref')
+                    ->label('Ref')
                     ->searchable()
+                    ->wrap()
                     ->weight('bold')
-                    ->url(fn (PaymentTransaction $record): string => BookingResource::getUrl('index', [
-                        'tableSearch' => $record->booking?->reference,
+                    ->url(fn (PaymentTransaction $record): string => BookingResource::getUrl('view', [
+                        'record' => $record->booking,
                     ])),
 
                 TextColumn::make('payment_type')
@@ -127,12 +128,14 @@ class PaymentTransactionResource extends Resource
                         PaymentType::SecurityDeposit => 'info',
                         PaymentType::Refund => 'danger',
                         PaymentType::IncidentCharge, PaymentType::ConditionSettlement, PaymentType::CleaningPenalty => 'warning',
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('payment_method')
                     ->badge()
                     ->formatStateUsing(fn (PaymentMethod $state): string => $state->label())
-                    ->color('gray'),
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('amount_minor_units')
                     ->label('Amount')
@@ -155,17 +158,21 @@ class PaymentTransactionResource extends Resource
                 TextColumn::make('gateway_transaction_id')
                     ->label('Gateway ID')
                     ->searchable()
-                    ->limit(16),
+                    ->limit(16)
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('received_at')
                     ->label('Settled At')
                     ->dateTime('d M Y H:i')
                     ->placeholder('Pending')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
-                    ->label('Initiated At')
-                    ->dateTime('d M Y H:i')
+                    ->label('Date')
+                    ->dateTime('d M H:i')
+                    ->wrap()
+                    ->visibleFrom('md')
                     ->sortable(),
             ])
             ->filters([

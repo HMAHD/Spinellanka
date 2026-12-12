@@ -22,32 +22,27 @@
       </ol>
     </div>
 
-    <!-- Criteria Summary Banner -->
-    <section class="criteria-summary-banner" aria-label="Selected rental criteria">
-      <div class="criteria-summary-content">
-        <div class="summary-pill">
-          <span class="pill-label">Pickup</span>
-          <span class="pill-value">{{ $criteria->pickupDateTime->format('D, d M @ H:i') }}</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Return</span>
-          <span class="pill-value">{{ $criteria->returnDateTime->format('D, d M @ H:i') }}</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Duration</span>
-          <span class="pill-value"><strong>{{ $criteria->durationDays }} Days{{ $criteria->extraHours > 0 ? ' + '.$criteria->extraHours.'h' : '' }}</strong></span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Handover</span>
-          <span class="pill-value">{{ ucfirst($criteria->pickupLocationType) }} &rarr; {{ ucfirst($criteria->returnLocationType) }}</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Driver</span>
-          <span class="pill-value">Age {{ $criteria->driverAge }} ({{ $criteria->driverLicenceCountry }})</span>
-        </div>
+    @php
+      $rentPills = [
+        ['label' => 'Pickup', 'value' => $criteria->pickupDateTime->format('D, d M @ H:i')],
+        ['label' => 'Return', 'value' => $criteria->returnDateTime->format('D, d M @ H:i')],
+        ['label' => 'Duration', 'value' => $criteria->durationDays . ' Days' . ($criteria->extraHours > 0 ? ' + ' . $criteria->extraHours . 'h' : '')],
+        ['label' => 'Handover', 'value' => ucfirst($criteria->pickupLocationType) . ' → ' . ucfirst($criteria->returnLocationType)],
+        ['label' => 'Driver', 'value' => 'Age ' . $criteria->driverAge . ' (' . $criteria->driverLicenceCountry . ')'],
+      ];
+    @endphp
+    @include('partials.modify-search-bar', [
+      'summaryLabel' => 'Selected rental criteria',
+      'pills' => $rentPills,
+      'editUrl' => route('booking.rent'),
+      'editLabel' => 'Edit criteria',
+    ])
+
+    @if(session('status'))
+      <div class="alert alert-success" role="status">
+        {{ session('status') }}
       </div>
-      <a href="{{ route('booking.rent') }}" class="edit-criteria-link">Edit criteria</a>
-    </section>
+    @endif
 
     @if(session('error'))
       <div class="alert alert-error" role="alert">

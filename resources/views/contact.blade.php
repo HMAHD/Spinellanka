@@ -27,10 +27,34 @@
 
       <section class="contact-info-card" aria-labelledby="channels-title">
         <h2 id="channels-title">Operations Support</h2>
-        <div class="pending-notice" role="status">
-          <h3>Contact Details Verification</h3>
-          <p>Direct phone numbers, WhatsApp contact lines, and operating hours are currently being finalized with the local operator. Verified contact channels will appear here once confirmed.</p>
-        </div>
+        @php
+          $contactChannels = $siteIdentity['contact'] ?? [];
+          $hasVerifiedContact = ! empty($contactChannels['whatsapp']) || ! empty($contactChannels['phone']) || ! empty($contactChannels['email']);
+        @endphp
+        @if($hasVerifiedContact)
+          <dl class="contact-channels-list">
+            @if(! empty($contactChannels['whatsapp']))
+              <div><dt>WhatsApp Desk</dt><dd>{{ $contactChannels['whatsapp'] }}</dd></div>
+            @endif
+            @if(! empty($contactChannels['phone']))
+              <div><dt>Operations Phone</dt><dd>{{ $contactChannels['phone'] }}</dd></div>
+            @endif
+            @if(! empty($contactChannels['email']))
+              <div><dt>Email</dt><dd>{{ $contactChannels['email'] }}</dd></div>
+            @endif
+            @if(! empty($contactChannels['hours']))
+              <div><dt>Hours (Asia/Colombo)</dt><dd>{{ $contactChannels['hours'] }}</dd></div>
+            @endif
+            @if(! empty($contactChannels['address']))
+              <div><dt>Location</dt><dd>{{ $contactChannels['address'] }}</dd></div>
+            @endif
+          </dl>
+        @else
+          <div class="pending-notice" role="status">
+            <h3>Contact Details Verification</h3>
+            <p>Direct phone numbers, WhatsApp contact lines, and operating hours are currently being finalized with the local operator. Verified contact channels will appear here once confirmed.</p>
+          </div>
+        @endif
         <p>For questions regarding our four services or vehicle specifications, please review our service overview.</p>
         <a class="primary-action" href="{{ route('home') }}#service-desk">View available services</a>
       </section>

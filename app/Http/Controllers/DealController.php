@@ -6,14 +6,18 @@ namespace App\Http\Controllers;
 
 use App\Domain\Booking\ServiceType;
 use App\Domain\Offers\Services\DealCatalogService;
+use App\Domain\Operations\Services\ProviderReadinessService;
+use App\Models\Promotion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 
 class DealController extends Controller
 {
     public function __construct(
-        protected DealCatalogService $dealCatalogService
+        protected DealCatalogService $dealCatalogService,
+        protected ProviderReadinessService $readinessService,
     ) {}
 
     /**
@@ -26,13 +30,29 @@ class DealController extends Controller
         $destination = $request->query('destination');
         $destinationStr = is_string($destination) ? $destination : null;
 
-        $deals = $this->dealCatalogService->getPublishedDeals($serviceType, $destinationStr);
+        $promotionParam = $request->query('promotion');
+        $promotionId = is_numeric($promotionParam) ? (int) $promotionParam : null;
+        $selectedPromotion = ($promotionId !== null && Schema::hasTable('promotions'))
+            ? Promotion::query()->active()->excludeSyntheticInProduction()->whereKey($promotionId)->first()
+            : null;
+
+        $deals = $this->dealCatalogService->getPublishedDeals(
+            $serviceType,
+            $destinationStr,
+            $selectedPromotion?->id,
+        );
+        $activePromotions = Schema::hasTable('promotions')
+            ? $this->dealCatalogService->getActivePromotions($serviceType)
+            : collect();
 
         return response()->view('deals.index', [
             'deals' => $deals,
             'selectedService' => $serviceType,
             'destination' => $destinationStr,
-            'services' => ServiceType::cases(),
+            'selectedPromotion' => $selectedPromotion,
+            'activePromotions' => $activePromotions,
+            'services' => ServiceType::displayOrder(),
+            'isStagingSynthetic' => ! app()->isProduction() && $this->readinessService->hasSyntheticStagingState(),
         ]);
     }
 
@@ -49,6 +69,7 @@ class DealController extends Controller
 
         return response()->view('deals.show', [
             'deal' => $deal,
+            'isStagingSynthetic' => ! app()->isProduction() && $this->readinessService->hasSyntheticStagingState(),
         ]);
     }
 

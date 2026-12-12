@@ -2,6 +2,7 @@
 
 @section('title', 'Book Airport Transfer — Spinellanka')
 @section('meta_description', 'Reserve an advance chauffeured departure transfer to Bandaranaike International Airport (CMB) with guided pickup timing.')
+@section('referrer_policy', 'origin')
 
 @section('content')
 <main id="main-content" class="booking-page">
@@ -83,11 +84,13 @@
           <!-- Origin & Route -->
           <fieldset class="form-section">
             <legend class="section-title">Pickup Origin &amp; Destination</legend>
-            <p class="section-desc">Specify your departure pickup location. Katunayake Expressway tolls are included.</p>
+            <p class="section-desc">Specify your departure pickup location. Expressway routing is confirmed with your vehicle search.</p>
 
             <div class="form-group">
               <label for="origin_text">Pickup Hotel or Address <span class="required">*</span></label>
-              <input type="text" id="origin_text" name="origin_text" value="{{ old('origin_text', $homeDraft['origin_text'] ?? $criteria?->originText) }}" placeholder="e.g. Galle Fort Heritage Villa, Galle or Cinnamon Grand, Colombo" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('origin_text') is-invalid @enderror" aria-describedby="origin-hint">
+              <div class="sl-autocomplete-wrap">
+                <input type="text" id="origin_text" name="origin_text" value="{{ old('origin_text', $homeDraft['origin_text'] ?? $criteria?->originText) }}" placeholder="e.g. Galle Fort Heritage Villa, Galle or Cinnamon Grand, Colombo" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('origin_text') is-invalid @enderror" aria-describedby="origin-hint">
+              </div>
               <small id="origin-hint" class="form-hint">Enter hotel name or complete street address. We verify route travel times and road conditions.</small>
               @error('origin_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
@@ -211,6 +214,31 @@
       </div>
 
       <aside class="booking-sidebar">
+        @include('partials.booking-route-map', [
+          'mode' => 'airport_transfer',
+          'allowPreview' => true,
+          'allowPinning' => false,
+          'initialPoints' => [
+            [
+              'label' => old('origin_text', $homeDraft['origin_text'] ?? $criteria?->originText) ?: 'Departure pickup origin',
+              'place_id' => old('place_id', $criteria?->placeId),
+              'latitude' => null,
+              'longitude' => null,
+            ],
+            [
+              'label' => 'Bandaranaike International Airport (CMB)',
+              'place_id' => 'cmb_airport',
+              'latitude' => 7.1808,
+              'longitude' => 79.8841,
+            ],
+          ],
+          'steps' => [
+            'Pickup: Your departure address (' . (old('origin_text', $homeDraft['origin_text'] ?? $criteria?->originText) ?: 'Origin to enter') . ')',
+            'Transit: Highway expressway corridor in Asia/Colombo time',
+            'Departure Terminal: Bandaranaike International Airport (CMB)',
+          ],
+        ])
+
         <div class="info-card">
           <h2 class="card-heading" style="font-size: 1.125rem;">Airport Transfer Standards</h2>
           <ul class="benefit-list">

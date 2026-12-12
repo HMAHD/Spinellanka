@@ -58,7 +58,7 @@ class FinancialDocumentController extends Controller
         /** @var User|null $staff */
         $staff = Auth::user();
 
-        if (! $staff || (! $staff->can('payment.view') && ! $staff->can('booking.view'))) {
+        if (! $staff || ! $staff->can('payment.view')) {
             abort(403, 'Unauthorized to view financial documents.');
         }
 

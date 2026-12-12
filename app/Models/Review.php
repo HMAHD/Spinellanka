@@ -54,7 +54,9 @@ class Review extends Model
             'status' => ReviewStatus::class,
             'rating' => 'integer',
             'is_featured' => 'boolean',
+            'display_order' => 'integer',
             'verified_trip' => 'boolean',
+            'is_sample' => 'boolean',
             'invited_at' => 'datetime',
             'submitted_at' => 'datetime',
             'moderated_at' => 'datetime',
@@ -97,5 +99,28 @@ class Review extends Model
     {
         $this->scopePublished($query);
         $query->where('is_featured', true)->latest('submitted_at');
+    }
+
+    public function isSample(): bool
+    {
+        return (bool) $this->is_sample;
+    }
+
+    /**
+     * Exclude unverified, sample, or synthetic-linked reviews whenever running in production.
+     *
+     * @param  Builder<Review>  $query
+     */
+    public function scopeExcludeSyntheticInProduction(Builder $query): void
+    {
+        if (app()->isProduction()) {
+            $query->where('verified_trip', true)
+                ->where('is_sample', false)
+                ->where('traveler_name', 'not like', 'SYNTH-%')
+                ->where('traveler_name', 'not like', '%Synthetic%')
+                ->whereDoesntHave('booking.vehicle', function (Builder $vehicleQuery): void {
+                    $vehicleQuery->where('internal_fleet_id', 'like', 'SYNTH-%');
+                });
+        }
     }
 }

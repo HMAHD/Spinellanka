@@ -9,6 +9,7 @@ use App\Domain\Catalog\Enums\VehicleStatus;
 use App\Domain\Identity\Permission;
 use App\Domain\Identity\Role;
 use App\Filament\Resources\Operations\Bookings\Pages\ManageBookings;
+use App\Filament\Resources\Operations\Bookings\Pages\ViewBooking;
 use App\Models\Booking;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -95,4 +96,38 @@ test('staff can rotate guest link from filament with password re-authentication'
     $booking->refresh();
     expect($booking->guestAccessTokens)->toHaveCount(1)
         ->and($booking->guestAccessTokens->first()->isValid())->toBeTrue();
+});
+
+test('staff can create and send proposal directly from ViewBooking header actions', function (): void {
+    $vehicle = Vehicle::factory()->create([
+        'status' => VehicleStatus::Active,
+        'make' => 'Toyota',
+        'model' => 'Prius',
+        'license_plate' => 'WP-VIEW-4444',
+    ]);
+
+    $booking = Booking::factory()->create([
+        'status' => BookingStatus::UnderReview,
+        'vehicle_id' => $vehicle->id,
+        'service_type' => ServiceType::AirportPickup,
+    ]);
+
+    Livewire::actingAs($this->staff)
+        ->test(ViewBooking::class, [
+            'record' => $booking->getRouteKey(),
+        ])
+        ->callAction('create_proposal', [
+            'vehicle_id' => $vehicle->id,
+            'total_amount' => 92.00,
+            'deposit_required' => false,
+            'payment_choice' => ProposalPaymentChoice::FullOrPayLater->value,
+            'expires_in_hours' => '48',
+            'staff_notes' => 'Proposal created from detail view.',
+            'internal_notes' => 'Internal dispatch ok.',
+        ])
+        ->assertHasNoActionErrors();
+
+    $booking->refresh();
+    expect($booking->status)->toBe(BookingStatus::ProposalSent)
+        ->and($booking->currentProposal->total_amount_minor_units)->toBe(9200);
 });

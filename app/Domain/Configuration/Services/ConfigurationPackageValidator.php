@@ -98,6 +98,12 @@ class ConfigurationPackageValidator
         'audit_events',
         'guest_access_tokens',
         'driver_access_tokens',
+        'site_settings',
+        'managed_media_assets',
+        'installation_states',
+        'value_encrypted',
+        'install_token',
+        'sentry_dsn',
     ];
 
     public function __construct(

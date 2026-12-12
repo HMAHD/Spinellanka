@@ -14,6 +14,7 @@ use App\Domain\Operations\Enums\IncidentSeverity;
 use App\Domain\Operations\Enums\IncidentStatus;
 use App\Domain\Operations\Enums\IncidentType;
 use App\Domain\Operations\Services\IncidentService;
+use App\Filament\Resources\Operations\Incidents\Pages\ManageIncidents;
 use App\Models\AuditEvent;
 use App\Models\Booking;
 use App\Models\Incident;
@@ -26,6 +27,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -184,4 +186,29 @@ test('attachMedia securely processes and links private evidence to incident', fu
         ->and(Storage::disk('local')->exists($attachment->file_path))->toBeTrue();
 
     expect(AuditEvent::where('action', 'incident.media_attached')->exists())->toBeTrue();
+});
+
+test('incident table exposes essential context columns and groups secondary workflow actions', function (): void {
+    $this->actingAs($this->manager);
+
+    $incident = $this->incidentService->createIncident($this->manager, [
+        'booking_id' => $this->booking->id,
+        'vehicle_id' => $this->vehicle->id,
+        'incident_type' => IncidentType::Breakdown,
+        'severity' => IncidentSeverity::Moderate,
+        'occurred_at' => Carbon::now('Asia/Colombo')->subHour(),
+        'location_text' => 'Galle Road',
+        'title' => 'Alternator fault',
+        'description' => 'Dashboard battery warning observed.',
+    ]);
+
+    Livewire::test(ManageIncidents::class)
+        ->assertTableColumnVisible('incident_number')
+        ->assertTableColumnVisible('severity')
+        ->assertTableColumnVisible('status')
+        ->assertTableColumnVisible('booking.reference')
+        ->assertCanNotRenderTableColumn('total_financial_impact_minor_units')
+        ->assertTableActionExists('updateStatus')
+        ->assertTableActionExists('recordFinance')
+        ->assertCanSeeTableRecords([$incident]);
 });

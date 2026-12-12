@@ -1,12 +1,22 @@
 <?php
 
+use App\Domain\Catalog\Services\DriverAssignmentService;
+use App\Domain\Catalog\Services\DriverService;
+use App\Domain\Catalog\Services\ExtraService;
+use App\Domain\Catalog\Services\VehicleService;
+use App\Domain\Identity\Permission;
 use App\Domain\Identity\Role;
 use App\Domain\Identity\Services\SessionRevocationService;
+use App\Domain\Pricing\Services\ExchangeRateService;
+use App\Domain\Pricing\Services\PricingRuleService;
+use App\Domain\Pricing\Services\RentPolicyService;
 use App\Models\AuditEvent;
 use App\Models\User;
+use Database\Seeders\StagingSyntheticFixturesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
 
@@ -77,4 +87,98 @@ test('staff shell end-to-end journey: login, mfa, denied access, logout, and rev
         ->where('actor_email', 'lead@spinellanka.test')
         ->first();
     expect($logoutAudit)->not->toBeNull();
+});
+
+test('owner shell renders Spinellanka brand and ordered navigation', function (): void {
+    $owner = User::factory()->create([
+        'is_active' => true,
+        'app_authentication_secret' => 'mock_totp_owner',
+    ]);
+    $owner->assignRole(Role::OwnerAdmin->value);
+
+    $this->actingAs($owner)
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee('Spinellanka Operations')
+        ->assertSee('images/brand/spinellanka_logo.png', false)
+        ->assertSee('images/brand/logo4.png', false)
+        ->assertSeeInOrder([
+            'Overview',
+            'Operations',
+            'Catalog &amp; Fleet',
+            'Offers &amp; Promotions',
+            'Pricing &amp; Policies',
+            'Privacy &amp; Compliance',
+            'Audit &amp; Security',
+            'Staff Administration',
+            'System',
+        ], false);
+});
+
+test('least privilege shell omits unauthorized groups', function (): void {
+    $standardStaff = User::factory()->create([
+        'is_active' => true,
+        'app_authentication_secret' => 'mock_totp_standard_staff',
+    ]);
+    $standardStaff->assignRole(Role::Staff->value);
+
+    $this->actingAs($standardStaff)
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee('Operations')
+        ->assertSee('Catalog &amp; Fleet', false)
+        ->assertSee('Privacy &amp; Compliance', false)
+        ->assertSee('Audit &amp; Security', false)
+        ->assertDontSee('Data Exports')
+        ->assertDontSee('Staff Administration')
+        ->assertDontSee('Offers &amp; Promotions', false)
+        ->assertDontSee('Pricing &amp; Policies', false)
+        ->assertDontSee('System');
+});
+
+test('booking-only least privilege shell omits all non-operations groups', function (): void {
+    Spatie\Permission\Models\Role::findByName(Role::Staff->value, 'web')->syncPermissions([]);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $bookingOnly = User::factory()->create([
+        'is_active' => true,
+        'app_authentication_secret' => 'mock_totp_booking_only',
+    ]);
+    $bookingOnly->assignRole(Role::Staff->value);
+    $bookingOnly->givePermissionTo(Permission::BookingView->value);
+
+    $this->actingAs($bookingOnly)
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee('Operations')
+        ->assertDontSee('Staff Administration')
+        ->assertDontSee('Audit &amp; Security', false)
+        ->assertDontSee('Privacy &amp; Compliance', false)
+        ->assertDontSee('Offers &amp; Promotions', false)
+        ->assertDontSee('Pricing &amp; Policies', false)
+        ->assertDontSee('Catalog &amp; Fleet', false)
+        ->assertDontSee('System');
+});
+
+test('synthetic staging shell renders a visible warning', function (): void {
+    $owner = User::factory()->create([
+        'is_active' => true,
+        'app_authentication_secret' => 'mock_totp_synth',
+    ]);
+    $owner->assignRole(Role::OwnerAdmin->value);
+
+    app(StagingSyntheticFixturesSeeder::class)->run(
+        app(VehicleService::class),
+        app(DriverService::class),
+        app(DriverAssignmentService::class),
+        app(ExtraService::class),
+        app(PricingRuleService::class),
+        app(ExchangeRateService::class),
+        app(RentPolicyService::class),
+    );
+
+    $this->actingAs($owner)
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee('Staging synthetic fixtures active');
 });

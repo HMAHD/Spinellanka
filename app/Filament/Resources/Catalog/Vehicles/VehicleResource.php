@@ -28,6 +28,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\PaginationMode;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -162,38 +163,62 @@ class VehicleResource extends Resource
                 TextColumn::make('public_name')
                     ->searchable()
                     ->sortable()
+                    ->wrap()
                     ->weight('bold'),
+                TextColumn::make('license_plate')
+                    ->label('Plate')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('eligible_services')
+                    ->label('Services')
+                    ->getStateUsing(fn (Vehicle $record): string => collect($record->eligibleServiceLabels())
+                        ->map(fn (string $label): string => str_replace(['Airport ', ' (Self-Drive)'], ['', ''], $label))
+                        ->implode(' · ') ?: 'None')
+                    ->wrap(),
+                TextColumn::make('status')
+                    ->badge(),
                 TextColumn::make('internal_fleet_id')
                     ->badge()
                     ->label('Fleet ID')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('vehicle_type')
                     ->badge()
-                    ->label('Type'),
+                    ->label('Type')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('passenger_capacity')
                     ->label('Pax')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('luggage_capacity')
                     ->label('Bags')
-                    ->alignCenter(),
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('eligible_for_pickup')
                     ->boolean()
-                    ->label('Pickup'),
+                    ->label('Pickup')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('eligible_for_transfer')
                     ->boolean()
-                    ->label('Transfer'),
+                    ->label('Transfer')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('eligible_for_ride')
                     ->boolean()
-                    ->label('Ride'),
+                    ->label('Ride')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('eligible_for_rent')
                     ->boolean()
-                    ->label('Rent'),
+                    ->label('Rent')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('turnaround_buffer_minutes')
                     ->label('Buffer')
                     ->suffix(' min')
-                    ->alignCenter(),
-                TextColumn::make('status')
-                    ->badge(),
+                    ->alignCenter()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->options(VehicleStatus::class),
             ])
             ->paginationMode(PaginationMode::Simple)
             ->recordActions([

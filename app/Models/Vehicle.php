@@ -10,6 +10,7 @@ use App\Domain\Catalog\Enums\VehicleStatus;
 use App\Domain\Catalog\Enums\VehicleType;
 use Carbon\Carbon;
 use Database\Factories\VehicleFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -216,5 +217,22 @@ class Vehicle extends Model
             ServiceType::Ride => $this->eligible_for_ride,
             ServiceType::Rent => $this->eligible_for_rent,
         };
+    }
+
+    public function isSyntheticStagingRecord(): bool
+    {
+        return str_starts_with((string) $this->internal_fleet_id, 'SYNTH-');
+    }
+
+    /**
+     * Exclude synthetic staging vehicles whenever running in production.
+     *
+     * @param  Builder<Vehicle>  $query
+     */
+    public function scopeExcludeSyntheticInProduction(Builder $query): void
+    {
+        if (app()->isProduction()) {
+            $query->where('internal_fleet_id', 'not like', 'SYNTH-%');
+        }
     }
 }

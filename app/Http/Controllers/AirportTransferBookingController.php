@@ -19,6 +19,7 @@ use App\Domain\Location\DTOs\LocationCoordinate;
 use App\Domain\Pricing\DTOs\EstimateRequestData;
 use App\Domain\Pricing\Services\EstimateService;
 use App\Domain\Pricing\Services\PricingService;
+use App\Http\Controllers\Concerns\ManagesBookingHoldSession;
 use App\Models\Estimate;
 use App\Models\Vehicle;
 use Carbon\Carbon;
@@ -29,6 +30,8 @@ use InvalidArgumentException;
 
 class AirportTransferBookingController extends Controller
 {
+    use ManagesBookingHoldSession;
+
     public function __construct(
         protected AirportTransferSuitabilityService $suitabilityService,
         protected AirportTransferRecommendationCalculator $calculator,
@@ -62,6 +65,33 @@ class AirportTransferBookingController extends Controller
                 recommendedPickupTime: $recommendedPickup,
                 chosenPickupTime: $recommendedPickup,
             );
+        } elseif ($criteria === null) {
+            $queryOrigin = $this->sanitizeQueryText($request->query('origin'));
+            $queryAirport = $this->sanitizeQueryText($request->query('airport'), 16);
+            $rawTime = $request->query('departure_time');
+            $safeTime = is_string($rawTime) && preg_match('/^\d{2}:\d{2}$/', $rawTime) ? $rawTime : '18:00';
+            $queryDate = $this->parseSafeColomboDate($request->query('date'), $safeTime);
+            $queryPax = $request->query('passenger_count');
+            $queryBags = $request->query('luggage_count');
+            $hasExtraQuery = $queryPax !== null || $queryBags !== null || $rawTime !== null;
+
+            if ($queryOrigin !== null || $queryDate !== null || $queryAirport !== null || $hasExtraQuery) {
+                $departureTime = $queryDate ?? Carbon::now('Asia/Colombo')->addDays(2)->setTime(
+                    (int) substr($safeTime, 0, 2),
+                    (int) substr($safeTime, 3, 2)
+                );
+                $recommendedPickup = (clone $departureTime)->subHours(4);
+                $criteria = new AirportTransferCriteria(
+                    airport: in_array($queryAirport, ['CMB', 'HRI', 'JAF'], true) ? $queryAirport : 'CMB',
+                    flightNumber: '',
+                    departureTime: $departureTime,
+                    originText: $queryOrigin ?? '',
+                    passengerCount: is_numeric($queryPax) ? max(1, min(10, (int) $queryPax)) : 2,
+                    luggageCount: is_numeric($queryBags) ? max(0, min(10, (int) $queryBags)) : 2,
+                    recommendedPickupTime: $recommendedPickup,
+                    chosenPickupTime: $recommendedPickup,
+                );
+            }
         }
 
         $places = $this->placeSearchService->search('hotel');
@@ -266,7 +296,7 @@ class AirportTransferBookingController extends Controller
 
         $vehicle = Vehicle::where('id', $validated['vehicle_id'])->firstOrFail();
 
-        if (! $vehicle->eligible_for_transfer || $vehicle->status !== VehicleStatus::Active) {
+        if (! $vehicle->eligible_for_transfer || $vehicle->status !== VehicleStatus::Active || $this->isSyntheticVehicleBlocked($vehicle)) {
             return redirect()->route('booking.airport-transfer.vehicles')
                 ->with('error', 'Selected vehicle is not eligible for Airport Transfer.');
         }
@@ -319,6 +349,7 @@ class AirportTransferBookingController extends Controller
             start: $startsAt,
             end: $endsAt,
             service: ServiceType::AirportTransfer,
+            sessionId: $request->session()->getId(),
         );
 
         $request->session()->put('airport_transfer_hold', [
@@ -330,6 +361,18 @@ class AirportTransferBookingController extends Controller
         ]);
 
         return redirect()->route('booking.airport-transfer.contact');
+    }
+
+    public function releaseHold(Request $request): RedirectResponse
+    {
+        return $this->releaseSessionHold(
+            request: $request,
+            availabilityService: $this->availabilityService,
+            holdSessionKey: 'airport_transfer_hold',
+            criteriaSessionKey: 'airport_transfer_criteria',
+            vehiclesRoute: 'booking.airport-transfer.vehicles',
+            createRoute: 'booking.airport-transfer',
+        );
     }
 
     public function contact(Request $request): Response|RedirectResponse

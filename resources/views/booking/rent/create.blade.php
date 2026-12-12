@@ -2,6 +2,7 @@
 
 @section('title', 'Self-Drive Vehicle Hire — Rent — Spinellanka')
 @section('meta_description', 'Reserve an exact self-drive vehicle in Sri Lanka for your chosen dates. Transparent 24-hour cycles, no driver, in-person document check at handover.')
+@section('referrer_policy', 'origin')
 
 @section('content')
 <main id="main-content" class="booking-page">
@@ -212,8 +213,44 @@
         </form>
       </div>
 
-      <!-- Right Column: Policy & Handover Summary -->
+      <!-- Right Column: 24h Cycle Overview, Policy & Handover Summary -->
       <aside class="booking-side-col">
+        @php
+          $rentHubCoords = static fn (string $type): array => match ($type) {
+            'airport' => ['latitude' => 7.1808, 'longitude' => 79.8841],
+            'office' => ['latitude' => 6.9129, 'longitude' => 79.8507],
+            default => ['latitude' => null, 'longitude' => null],
+          };
+          $pickupHubType = old('pickup_location_type', $criteria?->pickupLocationType ?? 'office');
+          $returnHubType = old('return_location_type', $criteria?->returnLocationType ?? 'office');
+          $pickupC = $rentHubCoords($pickupHubType);
+          $returnC = $rentHubCoords($returnHubType);
+        @endphp
+        @include('partials.booking-route-map', [
+          'mode' => 'rent',
+          'allowPreview' => false,
+          'allowPinning' => false,
+          'initialPoints' => [
+            [
+              'label' => old('pickup_location_text', $criteria?->pickupLocationText ?? 'Spinellanka Head Office, Colombo 03'),
+              'place_id' => null,
+              'latitude' => $pickupC['latitude'],
+              'longitude' => $pickupC['longitude'],
+            ],
+            [
+              'label' => old('return_location_text', $criteria?->returnLocationText ?? 'Spinellanka Head Office, Colombo 03'),
+              'place_id' => null,
+              'latitude' => $returnC['latitude'],
+              'longitude' => $returnC['longitude'],
+            ],
+          ],
+          'steps' => [
+            'Handover: Original passport, licence & IDP verified in person (no file uploads)',
+            'Duration: Continuous 24-hour blocks in Asia/Colombo time',
+            'Return: ' . $policy->grace_period_minutes . '-minute courtesy grace period at return',
+          ],
+        ])
+
         <div class="booking-card" style="padding: 1.5rem; background: var(--color-surface, #ffffff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 8px;">
           <h2 class="card-heading" style="font-size: 1.125rem; font-weight: 700; margin-bottom: 1rem;">Self-Drive Rental Terms</h2>
           <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.875rem; font-size: 0.875rem; color: var(--color-text-muted, #475569);">

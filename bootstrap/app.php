@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\PrepareInstallerSessionAndCache;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(PrepareInstallerSessionAndCache::class);
         $middleware->trustProxies(at: '*');
         $middleware->validateCsrfTokens(except: [
             'webhooks/payment/*',
@@ -32,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     '#(booking/[^/]+/)[^/\s?]+#i',
                     '#(driver/trip/)[^/\s?]+#i',
                     '/AIza[0-9A-Za-z\-_]{15,}/',
+                    '/https?:\/\/[0-9a-f]{16,}@[^\/\s?]+\/\d+/i',
                     '/Bearer\s+[A-Za-z0-9\-._~+\/=]+/i',
                     '/base64:[A-Za-z0-9+\/=]{16,}/i',
                     '/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i',
@@ -42,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     '$1[REDACTED_TOKEN]',
                     '$1[REDACTED_TOKEN]',
                     '[REDACTED_API_KEY]',
+                    '[REDACTED_SENTRY_DSN]',
                     'Bearer [REDACTED_TOKEN]',
                     'base64:[REDACTED_SECRET]',
                     '[REDACTED_EMAIL]',

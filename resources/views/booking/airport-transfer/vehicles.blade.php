@@ -23,39 +23,31 @@
       </ol>
     </div>
 
-    <!-- Criteria Summary Banner -->
-    <section class="criteria-summary-banner" aria-label="Selected departure criteria">
-      <div class="criteria-summary-content">
-        <div class="summary-pill">
-          <span class="pill-label">Flight</span>
-          <span class="pill-value">{{ $criteria->flightNumber }} ({{ $criteria->airport }})</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Departure</span>
-          <span class="pill-value">{{ $criteria->departureTime->format('D, d M Y @ H:i') }} <small>(Asia/Colombo)</small></span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Scheduled Pickup</span>
-          <span class="pill-value">
-            {{ $criteria->chosenPickupTime->format('H:i') }}
-            @if($criteria->isUnsafeTime)
-              <span class="warning-tag" title="Client selected a pickup time later than recommended">Later than Recommended</span>
-            @else
-              <span class="safe-tag">✓ Safe Recommended Time</span>
-            @endif
-          </span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Origin</span>
-          <span class="pill-value">{{ Str::limit($criteria->originText, 28) }}</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Party</span>
-          <span class="pill-value">{{ $criteria->passengerCount }} Pass &bull; {{ $criteria->luggageCount }} Bags</span>
-        </div>
+    @php
+      $pickupStatusHtml = e($criteria->chosenPickupTime->format('H:i'))
+        . ($criteria->isUnsafeTime
+          ? ' <span class="warning-tag" title="Client selected a pickup time later than recommended">⚠️ Later than Recommended</span>'
+          : ' <span class="safe-tag">✓ Safe Recommended Time</span>');
+      $transferPills = [
+        ['label' => 'Flight', 'value' => $criteria->flightNumber . ' (' . $criteria->airport . ')'],
+        ['label' => 'Departure', 'value' => $criteria->departureTime->format('D, d M Y @ H:i') . ' (Asia/Colombo)'],
+        ['label' => 'Scheduled Pickup', 'value' => $criteria->chosenPickupTime->format('H:i'), 'html' => $pickupStatusHtml],
+        ['label' => 'Origin', 'value' => Str::limit($criteria->originText, 28)],
+        ['label' => 'Party', 'value' => $criteria->passengerCount . ' Pass · ' . $criteria->luggageCount . ' Bags'],
+      ];
+    @endphp
+    @include('partials.modify-search-bar', [
+      'summaryLabel' => 'Selected departure criteria',
+      'pills' => $transferPills,
+      'editUrl' => route('booking.airport-transfer'),
+      'editLabel' => 'Edit departure details',
+    ])
+
+    @if(session('status'))
+      <div class="alert alert-success" role="status">
+        {{ session('status') }}
       </div>
-      <a href="{{ route('booking.airport-transfer') }}" class="edit-criteria-link">Edit departure details</a>
-    </section>
+    @endif
 
     @if(session('error'))
       <div class="alert alert-error" role="alert">

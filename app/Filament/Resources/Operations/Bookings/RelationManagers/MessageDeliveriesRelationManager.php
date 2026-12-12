@@ -19,12 +19,26 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class MessageDeliveriesRelationManager extends RelationManager
 {
     protected static string $relationship = 'messageDeliveries';
 
     protected static ?string $title = 'Message Deliveries';
+
+    protected static bool $isLazy = false;
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && (
+            $user->can(Permission::BookingView->value)
+            || $user->can(Permission::BookingReview->value)
+            || $user->can(Permission::BookingConfirm->value)
+        );
+    }
 
     public function table(Table $table): Table
     {

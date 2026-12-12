@@ -502,21 +502,31 @@ class BookingSubmissionService
                     'order' => $stop->stopOrder,
                     'location' => $stop->locationText,
                     'wait' => $stop->plannedWaitingMinutes,
+                    'latitude' => $stop->latitude !== null ? round($stop->latitude, 6) : null,
+                    'longitude' => $stop->longitude !== null ? round($stop->longitude, 6) : null,
                 ];
             }
-            $payloadData = [
-                'type' => 'ride',
-                'pickup_time' => $data->criteria->pickupTime->setTimezone('Asia/Colombo')->format('Y-m-d H:i:s'),
-                'origin_text' => $data->criteria->originText,
-                'destination_text' => $data->criteria->destinationText,
-                'has_return' => $data->criteria->hasReturn,
-                'return_pickup_time' => $data->criteria->returnPickupTime ? $data->criteria->returnPickupTime->setTimezone('Asia/Colombo')->format('Y-m-d H:i:s') : null,
-                'passenger_count' => $data->criteria->passengerCount,
-                'luggage_count' => $data->criteria->luggageCount,
-                'stops' => $stopsData,
-                'vehicle_id' => $data->vehicleId,
-                'total_amount_minor_units' => $estimate->total_amount_minor_units,
-            ];
+            $payloadData = Booking::buildRideRequestHashPayload(
+                pickupTime: $data->criteria->pickupTime,
+                originText: $data->criteria->originText,
+                destinationText: $data->criteria->destinationText,
+                hasReturn: $data->criteria->hasReturn,
+                returnPickupTime: $data->criteria->returnPickupTime,
+                passengerCount: $data->criteria->passengerCount,
+                luggageCount: $data->criteria->luggageCount,
+                stopsData: $stopsData,
+                vehicleId: $data->vehicleId,
+                totalAmountMinorUnits: $estimate->total_amount_minor_units,
+                originLat: $data->criteria->originLat,
+                originLng: $data->criteria->originLng,
+                destinationLat: $data->criteria->destinationLat,
+                destinationLng: $data->criteria->destinationLng,
+                outboundDistanceKm: $data->criteria->outboundDistanceKm,
+                outboundDurationMinutes: $data->criteria->outboundDurationMinutes,
+                returnDistanceKm: $data->criteria->returnDistanceKm,
+                returnDurationMinutes: $data->criteria->returnDurationMinutes,
+                routeMapData: $data->criteria->routeMapData,
+            );
             $requestHash = hash('sha256', serialize($payloadData));
 
             // 4. Create Booking record in Submitted status
@@ -589,7 +599,7 @@ class BookingSubmissionService
                 'estimated_outbound_duration_minutes' => $data->criteria->outboundDurationMinutes,
                 'estimated_return_distance_km' => $data->criteria->returnDistanceKm,
                 'estimated_return_duration_minutes' => $data->criteria->returnDurationMinutes,
-                'route_map_data' => null,
+                'route_map_data' => $data->criteria->routeMapData,
             ]);
 
             // 7. Record RideStops

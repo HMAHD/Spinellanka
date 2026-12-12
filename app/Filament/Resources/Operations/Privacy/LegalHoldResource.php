@@ -6,9 +6,11 @@ namespace App\Filament\Resources\Operations\Privacy;
 
 use App\Domain\Audit\Services\AuditService;
 use App\Domain\Identity\Permission;
+use App\Domain\Identity\Services\ReauthService;
 use App\Filament\Resources\Operations\Bookings\BookingResource;
 use App\Filament\Resources\Operations\Privacy\Pages\ManageLegalHolds;
 use App\Models\LegalHold;
+use App\Models\User;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -65,7 +67,7 @@ class LegalHoldResource extends Resource
         return false;
     }
 
-    public static function schema(Schema $schema): Schema
+    public static function form(Schema $schema): Schema
     {
         return $schema->components([
             Section::make('Hold Details')->schema([
@@ -156,17 +158,32 @@ class LegalHoldResource extends Resource
                     ->icon(Heroicon::OutlinedLockOpen)
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->visible(fn (LegalHold $record) => $record->is_active)
+                    ->visible(fn (LegalHold $record): bool => $record->is_active && (auth()->user()?->can(Permission::AuditView->value) ?? false))
+                    ->authorize(fn (LegalHold $record): bool => $record->is_active && (auth()->user()?->can(Permission::AuditView->value) ?? false))
                     ->form([
                         Textarea::make('release_reason')
                             ->label('Legal / Compliance Release Justification')
                             ->required(),
+                        TextInput::make('reauth_password')
+                            ->label('Your Password (Re-authentication)')
+                            ->password()
+                            ->required()
+                            ->currentPassword()
+                            ->dehydrated(false),
                     ])
-                    ->action(function (LegalHold $record, array $data, AuditService $auditService) {
+                    ->action(function (LegalHold $record, array $data, AuditService $auditService, ReauthService $reauthService) {
+                        /** @var User|null $user */
                         $user = auth()->user();
+                        if (! $user instanceof User || ! $user->can(Permission::AuditView->value)) {
+                            abort(403);
+                        }
+
+                        $reauthService->confirm($user, 'legal_hold.release');
+                        $reauthService->consumeConfirmation();
+
                         $record->update([
                             'is_active' => false,
-                            'released_by_user_id' => $user?->id,
+                            'released_by_user_id' => $user->id,
                             'released_at' => Carbon::now('UTC'),
                             'release_reason' => (string) $data['release_reason'],
                         ]);
@@ -174,7 +191,7 @@ class LegalHoldResource extends Resource
                         $auditService->record(
                             action: 'legal_hold.released',
                             actor: $user,
-                            summary: "Legal hold on booking {$record->booking->reference} released by {$user?->name}: {$data['release_reason']}",
+                            summary: "Legal hold on booking {$record->booking->reference} released by {$user->name}: {$data['release_reason']}",
                             metadata: [
                                 'legal_hold_id' => $record->id,
                                 'booking_id' => $record->booking_id,

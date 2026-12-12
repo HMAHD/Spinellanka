@@ -7,6 +7,7 @@ use App\Domain\Catalog\Services\DriverService;
 use App\Filament\Resources\Catalog\Drivers\Pages\ManageDrivers;
 use App\Models\Driver;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -22,6 +23,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\PaginationMode;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -96,30 +98,40 @@ class DriverResource extends Resource
                 ImageColumn::make('portrait_path')
                     ->label('Portrait')
                     ->disk('public')
-                    ->circular(),
+                    ->circular()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('public_name')
                     ->searchable()
                     ->sortable()
+                    ->wrap()
                     ->weight('bold'),
-                TextColumn::make('phone')
-                    ->searchable(),
-                TextColumn::make('whatsapp'),
                 TextColumn::make('status')
                     ->badge(),
+                TextColumn::make('phone')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('whatsapp')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('license_expiry')
                     ->date()
                     ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->options(DriverStatus::class),
             ])
             ->paginationMode(PaginationMode::Simple)
             ->recordActions([
                 EditAction::make()
                     ->using(fn (Driver $record, array $data) => app(DriverService::class)->updateDriver($record, $data, auth()->user())),
-                DeleteAction::make()
-                    ->using(function (Driver $record): bool {
-                        app(DriverService::class)->deleteDriver($record, auth()->user());
+                ActionGroup::make([
+                    DeleteAction::make()
+                        ->using(function (Driver $record): bool {
+                            app(DriverService::class)->deleteDriver($record, auth()->user());
 
-                        return true;
-                    }),
+                            return true;
+                        }),
+                ])->label('More'),
             ]);
     }
 

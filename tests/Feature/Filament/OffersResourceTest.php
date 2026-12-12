@@ -124,3 +124,40 @@ test('authorized owner can moderate reviews and toggle featured status', functio
     $review->refresh();
     expect($review->is_featured)->toBeTrue();
 });
+
+test('deal, promotion, and review tables keep essential columns visible and filter cleanly by status', function (): void {
+    $this->actingAs($this->owner);
+
+    $deal = Deal::factory()->create(['title' => 'Active Deal', 'status' => DealStatus::Published]);
+    $draftDeal = Deal::factory()->create(['title' => 'Draft Deal', 'status' => DealStatus::Draft]);
+
+    Livewire::test(ManageDeals::class)
+        ->assertTableColumnVisible('title')
+        ->assertTableColumnVisible('service_type')
+        ->assertTableColumnVisible('status')
+        ->assertCanNotRenderTableColumn('published_at')
+        ->filterTable('status', DealStatus::Published->value)
+        ->assertCanSeeTableRecords([$deal])
+        ->assertCanNotSeeTableRecords([$draftDeal]);
+
+    $promo = Promotion::factory()->create(['name' => 'Spring Promo', 'status' => PromotionStatus::Active]);
+    $draftPromo = Promotion::factory()->create(['name' => 'Draft Promo', 'status' => PromotionStatus::Draft]);
+
+    Livewire::test(ManagePromotions::class)
+        ->assertTableColumnVisible('name')
+        ->assertTableColumnVisible('status')
+        ->assertCanNotRenderTableColumn('starts_at')
+        ->filterTable('status', PromotionStatus::Active->value)
+        ->assertCanSeeTableRecords([$promo])
+        ->assertCanNotSeeTableRecords([$draftPromo]);
+
+    $booking = Booking::factory()->create();
+    $review = Review::factory()->create(['booking_id' => $booking->id, 'status' => ReviewStatus::Published]);
+
+    Livewire::test(ManageReviews::class)
+        ->assertTableColumnVisible('traveler_name')
+        ->assertTableColumnVisible('rating')
+        ->assertTableColumnVisible('status')
+        ->assertCanNotRenderTableColumn('review_text')
+        ->assertCanNotRenderTableColumn('submitted_at');
+});

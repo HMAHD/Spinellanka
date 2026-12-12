@@ -139,3 +139,67 @@ it('forwards configured Referer origin header when maps.allowed_origin is set', 
 
     Http::assertSent(fn ($request): bool => ($request->header('Referer')[0] ?? null) === 'https://staging.spinellanka.lk');
 });
+
+it('sends ordered intermediates, requests encodedPolyline, and varies cache key by waypoint order', function (): void {
+    Log::spy();
+    Http::fake([
+        'https://routes.googleapis.com/directions/v2:computeRoutes' => Http::sequence()
+            ->push([
+                'routes' => [
+                    [
+                        'distanceMeters' => 165000,
+                        'duration' => '9000s',
+                        'polyline' => ['encodedPolyline' => 'polyline_order_ab'],
+                    ],
+                ],
+            ], 200)
+            ->push([
+                'routes' => [
+                    [
+                        'distanceMeters' => 185000,
+                        'duration' => '10200s',
+                        'polyline' => ['encodedPolyline' => 'polyline_order_ba'],
+                    ],
+                ],
+            ], 200)
+            ->push(['error' => ['code' => 500, 'message' => 'Server fail with AIzaSecretKey999']], 500),
+    ]);
+
+    $service = new GoogleMapsRouteEstimateService('AIzaSecretKey999');
+    $colombo = new LocationCoordinate(6.9344, 79.8428);
+    $kalutara = new LocationCoordinate(6.5854, 79.9607);
+    $bentota = new LocationCoordinate(6.4211, 79.9988);
+    $galle = new LocationCoordinate(6.0329, 80.2168);
+
+    // Order A: Colombo -> Kalutara -> Bentota -> Galle
+    $first = $service->estimateRoute($colombo, $galle, [$kalutara, $bentota]);
+    expect($first)->not->toBeNull()
+        ->and($first?->distanceKm)->toBe(165.0)
+        ->and($first?->durationMinutes)->toBe(150.0)
+        ->and($first?->encodedPolyline)->toBe('polyline_order_ab');
+
+    // Repeat Order A hits cache (still 1 HTTP call total)
+    expect($service->estimateRoute($colombo, $galle, [$kalutara, $bentota])?->encodedPolyline)
+        ->toBe('polyline_order_ab');
+    Http::assertSentCount(1);
+
+    // Order B: Colombo -> Bentota -> Kalutara -> Galle MUST produce a distinct cache entry and intermediates order
+    $second = $service->estimateRoute($colombo, $galle, [$bentota, $kalutara]);
+    expect($second)->not->toBeNull()
+        ->and($second?->distanceKm)->toBe(185.0)
+        ->and($second?->encodedPolyline)->toBe('polyline_order_ba');
+    Http::assertSentCount(2);
+
+    Http::assertSent(function ($request): bool {
+        $mask = $request->header('X-Goog-FieldMask')[0] ?? '';
+        $body = $request->data();
+
+        return $mask === 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline'
+            && isset($body['intermediates'][0]['location']['latLng']['latitude'])
+            && isset($body['intermediates'][1]['location']['latLng']['latitude']);
+    });
+
+    // Provider 500 on distinct route returns null safely without exposing secret key
+    $kandy = new LocationCoordinate(7.2906, 80.6337);
+    expect($service->estimateRoute($colombo, $kandy, [$kalutara]))->toBeNull();
+});

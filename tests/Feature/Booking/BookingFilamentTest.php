@@ -8,12 +8,20 @@ use App\Domain\Booking\Enums\BookingSource;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\ConfirmationChannel;
 use App\Domain\Booking\ServiceType;
+use App\Domain\Identity\Permission;
 use App\Domain\Identity\Role;
+use App\Domain\Payment\Enums\PaymentMethod;
+use App\Domain\Payment\Enums\PaymentStatus;
+use App\Domain\Payment\Enums\PaymentType;
+use App\Filament\Resources\Operations\Bookings\BookingResource;
 use App\Filament\Resources\Operations\Bookings\Pages\ManageBookings;
+use App\Filament\Resources\Operations\Bookings\Pages\ViewBooking;
+use App\Filament\Resources\Operations\Bookings\RelationManagers\PaymentTransactionsRelationManager;
 use App\Models\AirportPickupDetail;
 use App\Models\Booking;
 use App\Models\BookingContact;
 use App\Models\Driver;
+use App\Models\PaymentTransaction;
 use App\Models\RideDetail;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -23,6 +31,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
 
@@ -229,4 +238,157 @@ test('filament table renders chauffeured ride bookings with route, timing, and f
         ->assertSee('BKG-RIDE01')
         ->assertSee('Chauffeured Ride')
         ->assertSee('Cinnamon Grand, Colombo');
+});
+
+test('authorized staff can open ViewBooking detail workspace with itinerary and schedule', function (): void {
+    $vehicle = Vehicle::factory()->create([
+        'make' => 'Toyota',
+        'model' => 'Alphard',
+        'license_plate' => 'WP-VIEW-7777',
+    ]);
+
+    $booking = Booking::factory()->create([
+        'reference' => 'BKG-WORKSPACE01',
+        'service_type' => ServiceType::Ride,
+        'vehicle_id' => $vehicle->id,
+        'status' => BookingStatus::Submitted,
+        'total_amount_minor_units' => 14500,
+    ]);
+
+    RideDetail::factory()->create([
+        'booking_id' => $booking->id,
+        'origin_text' => 'Galle Face Hotel, Colombo',
+        'destination_text' => 'Kandy Lake Round',
+        'pickup_time' => Carbon::now('Asia/Colombo')->addDays(2)->setTime(9, 30),
+        'passenger_count' => 3,
+        'luggage_count' => 2,
+    ]);
+
+    BookingContact::factory()->create([
+        'booking_id' => $booking->id,
+        'first_name' => 'Elena',
+        'last_name' => 'Rostova',
+        'phone' => '+447700900333',
+    ]);
+
+    $url = BookingResource::getUrl('view', ['record' => $booking]);
+
+    $this->actingAs($this->unauthorizedUser)
+        ->get($url)
+        ->assertForbidden();
+
+    $this->actingAs($this->staff)
+        ->get($url)
+        ->assertOk()
+        ->assertSee('BKG-WORKSPACE01')
+        ->assertSee('Toyota Alphard (WP-VIEW-7777)')
+        ->assertSee('Galle Face Hotel, Colombo')
+        ->assertSee('Kandy Lake Round')
+        ->assertSee('Asia/Colombo');
+
+    Livewire::actingAs($this->staff)
+        ->test(ManageBookings::class)
+        ->assertSee($url, false);
+});
+
+test('booking-only staff sees neither payment relation manager nor payment-only details or actions', function (): void {
+    Spatie\Permission\Models\Role::findByName(Role::Staff->value, 'web')->syncPermissions([]);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $bookingOnly = User::factory()->create([
+        'is_active' => true,
+        'app_authentication_secret' => 'mock_totp_booking_only_view',
+    ]);
+    $bookingOnly->assignRole(Role::Staff->value);
+    $bookingOnly->givePermissionTo([
+        Permission::BookingView->value,
+        Permission::BookingReview->value,
+    ]);
+
+    $vehicle = Vehicle::factory()->create([
+        'make' => 'Toyota',
+        'model' => 'Prius',
+        'license_plate' => 'WP-NOPAY-111',
+    ]);
+
+    $booking = Booking::factory()->create([
+        'reference' => 'BKG-NOPAY01',
+        'service_type' => ServiceType::AirportPickup,
+        'vehicle_id' => $vehicle->id,
+        'status' => BookingStatus::ProposalSent,
+        'total_amount_minor_units' => 8800,
+    ]);
+
+    PaymentTransaction::create([
+        'booking_id' => $booking->id,
+        'payment_method' => PaymentMethod::OnlineCard,
+        'payment_type' => PaymentType::Full,
+        'amount_minor_units' => 8800,
+        'currency' => 'USD',
+        'status' => PaymentStatus::Completed,
+        'gateway_transaction_id' => 'GW-SECRET-TXN-999',
+        'idempotency_key' => 'idemp-secret-999',
+    ]);
+
+    $this->actingAs($bookingOnly);
+
+    expect(PaymentTransactionsRelationManager::canViewForRecord(
+        $booking,
+        ViewBooking::class
+    ))->toBeFalse();
+
+    $url = BookingResource::getUrl('view', ['record' => $booking]);
+
+    $this->get($url)
+        ->assertOk()
+        ->assertSee('BKG-NOPAY01')
+        ->assertDontSee('Payment &amp; Refund Ledger', false)
+        ->assertDontSee('GW-SECRET-TXN-999')
+        ->assertDontSee('Record Payment')
+        ->assertDontSee('Authorize Refund');
+});
+
+test('manage bookings groups manual intake actions in service order', function (): void {
+    $this->actingAs($this->staff)
+        ->get('/admin/operations/bookings')
+        ->assertOk()
+        ->assertSee('New manual booking')
+        ->assertSeeInOrder([
+            'New Manual Ride',
+            'New Manual Rent',
+            'New Manual Transfer',
+            'New Manual Booking',
+        ]);
+});
+
+test('booking table highlights essential columns, hides secondary columns by default, and filters by service_type', function (): void {
+    $vehicle = Vehicle::factory()->create(['license_plate' => 'WP-TBL-101']);
+    $rideBooking = Booking::factory()->create([
+        'reference' => 'BKG-TBL-RIDE',
+        'service_type' => ServiceType::Ride,
+        'vehicle_id' => $vehicle->id,
+        'status' => BookingStatus::Submitted,
+    ]);
+    RideDetail::factory()->create(['booking_id' => $rideBooking->id]);
+
+    $pickupBooking = Booking::factory()->create([
+        'reference' => 'BKG-TBL-PKP',
+        'service_type' => ServiceType::AirportPickup,
+        'vehicle_id' => $vehicle->id,
+        'status' => BookingStatus::Submitted,
+    ]);
+    AirportPickupDetail::factory()->create(['booking_id' => $pickupBooking->id]);
+
+    Livewire::actingAs($this->staff)
+        ->test(ManageBookings::class)
+        ->assertTableColumnVisible('reference')
+        ->assertTableColumnVisible('service_time')
+        ->assertTableColumnVisible('service_type')
+        ->assertTableColumnVisible('vehicle.license_plate')
+        ->assertTableColumnVisible('status')
+        ->assertCanNotRenderTableColumn('leadTraveler.phone')
+        ->assertCanNotRenderTableColumn('total_amount_minor_units')
+        ->filterTable('service_type', ServiceType::Ride->value)
+        ->assertCanSeeTableRecords([$rideBooking])
+        ->assertCanNotSeeTableRecords([$pickupBooking]);
 });

@@ -23,14 +23,12 @@
       </ol>
     </div>
 
-    <!-- Active Hold Countdown Banner -->
-    <div class="hold-active-banner" role="status" aria-live="polite">
-      <div class="hold-indicator-dot" aria-hidden="true"></div>
-      <div class="hold-text">
-        <strong>Vehicle Hold Active:</strong> We have locked <strong>{{ $vehicle->make }} {{ $vehicle->model }} ({{ $vehicle->license_plate }})</strong> for 15 minutes.
-        Complete this form to submit your advance reservation before the hold expires.
-      </div>
-    </div>
+    @include('partials.hold-banner', [
+      'vehicle' => $vehicle,
+      'holdExpiresAt' => $holdExpiresAt,
+      'releaseRoute' => route('booking.ride.hold.release'),
+      'vehiclesRoute' => route('booking.ride.vehicles'),
+    ])
 
     @if($errors->any())
       <div class="alert alert-error" role="alert">
@@ -234,5 +232,6 @@
       </aside>
     </div>
   </div>
+  @include('partials.footer')
 </main>
 @endsection

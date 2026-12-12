@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Operations\DTOs;
 
 use App\Domain\Operations\Enums\OperationalAlertSeverity;
+use Carbon\Carbon;
 
 readonly class OperationalAlertDTO
 {
@@ -20,5 +21,6 @@ readonly class OperationalAlertDTO
         public ?int $driver_id = null,
         public ?string $action_url = null,
         public ?string $action_label = null,
+        public ?Carbon $sortAt = null,
     ) {}
 }

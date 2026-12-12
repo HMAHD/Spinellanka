@@ -12,21 +12,19 @@
         <span aria-current="page">Deals</span>
       </nav>
       <h1 id="page-title" tabindex="-1">Curated Travel Deals</h1>
-      <p class="content-lead">Preconfigured travel packages across Sri Lanka. Select an itinerary, pick your travel date, and continue seamlessly into our booking desk with verified vehicle selection.</p>
+      <p class="content-lead">Preconfigured travel packages across Sri Lanka. Select a service, destination, or active promotion to inspect exact inclusions and begin with live verified availability.</p>
 
       <form method="GET" action="{{ route('deals.index') }}" class="deals-filter-bar" role="search" aria-label="Filter deals">
-        <div class="deals-filter-pills" role="tablist" aria-label="Filter by service">
-          <a href="{{ route('deals.index', array_filter(['destination' => $destination])) }}" 
-             class="filter-pill {{ $selectedService === null ? 'active' : '' }}" 
-             role="tab" 
-             aria-selected="{{ $selectedService === null ? 'true' : 'false' }}">
+        <div class="deals-filter-pills" role="navigation" aria-label="Filter by service">
+          <a href="{{ route('deals.index', array_filter(['destination' => $destination, 'promotion' => $selectedPromotion?->id])) }}"
+             class="chip-btn"
+             aria-pressed="{{ $selectedService === null ? 'true' : 'false' }}">
             All Packages
           </a>
           @foreach($services as $service)
-            <a href="{{ route('deals.index', array_filter(['service' => $service->value, 'destination' => $destination])) }}" 
-               class="filter-pill {{ $selectedService === $service ? 'active' : '' }}" 
-               role="tab" 
-               aria-selected="{{ $selectedService === $service ? 'true' : 'false' }}">
+            <a href="{{ route('deals.index', array_filter(['service' => $service->value, 'destination' => $destination, 'promotion' => $selectedPromotion?->id])) }}"
+               class="chip-btn"
+               aria-pressed="{{ $selectedService === $service ? 'true' : 'false' }}">
               {{ $service->label() }}
             </a>
           @endforeach
@@ -36,49 +34,82 @@
           @if($selectedService)
             <input type="hidden" name="service" value="{{ $selectedService->value }}">
           @endif
-          <label for="destination-search" class="sr-only">Search destination</label>
-          <input type="search" 
-                 id="destination-search" 
-                 name="destination" 
-                 value="{{ $destination ?? '' }}" 
-                 placeholder="Search destination (e.g. Galle, Kandy, Ella)..." 
+          @if($selectedPromotion)
+            <input type="hidden" name="promotion" value="{{ $selectedPromotion->id }}">
+          @endif
+          <label for="destination-search" class="visually-hidden">Search destination</label>
+          <input type="search"
+                 id="destination-search"
+                 name="destination"
+                 value="{{ $destination ?? '' }}"
+                 placeholder="Search destination (e.g. Galle, Kandy, Ella)..."
                  class="search-input"
                  autocomplete="off">
-          <button type="submit" class="search-button">Search</button>
+          <button type="submit" class="button">Search</button>
           @if($destination)
-            <a href="{{ route('deals.index', array_filter(['service' => $selectedService?->value])) }}" class="clear-search-link">Clear</a>
+            <a href="{{ route('deals.index', array_filter(['service' => $selectedService?->value, 'promotion' => $selectedPromotion?->id])) }}" class="clear-search-link">Clear</a>
           @endif
         </div>
       </form>
     </header>
 
+    @if(isset($selectedPromotion) && $selectedPromotion !== null)
+      <div class="promo-filter-banner" role="status" aria-live="polite">
+        <div>
+          <strong>Filtering by promotion:</strong> {{ $selectedPromotion->name }}
+          @if($selectedPromotion->explanation)
+            <span class="help-inline"> &mdash; {{ $selectedPromotion->explanation }}</span>
+          @endif
+        </div>
+        <a class="button ghost" href="{{ route('deals.index', array_filter(['service' => $selectedService?->value, 'destination' => $destination])) }}">
+          Clear promotion filter
+        </a>
+      </div>
+    @endif
+
     <section class="deals-catalog-section" aria-labelledby="deals-heading">
-      <h2 id="deals-heading" class="sr-only">Available Packages</h2>
+      <div class="catalog-toolbar">
+        <h2 id="deals-heading">Available Packages</h2>
+        <p class="live-count" role="status" aria-live="polite">
+          Showing {{ $deals->count() }} {{ \Illuminate\Support\Str::plural('package', $deals->count()) }}
+        </p>
+      </div>
 
       @if($deals->isNotEmpty())
-        <div class="deals-grid">
+        <div class="package-grid is-service-grid">
           @foreach($deals as $deal)
-            @include('partials.deal-card', ['deal' => $deal, 'fallbackArt' => asset('images/deal-'.str_replace('_', '-', $deal->service_type->value).'.webp')])
+            @include('partials.package-card', ['deal' => $deal, 'headingTag' => 'h3'])
           @endforeach
         </div>
       @else
         <div class="deals-empty-state">
-          <div class="empty-icon" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-              <line x1="7" y1="7" x2="7.01" y2="7"/>
-            </svg>
-          </div>
           <h3>No packages found</h3>
-          <p>No published travel packages match your current search filters. You can configure a tailored trip directly through our service desk.</p>
-          <div class="empty-actions">
-            <a href="{{ route('deals.index') }}" class="btn-secondary">View All Packages</a>
-            <a href="{{ route('home') }}#service-desk" class="btn-primary">Browse All Services</a>
+          <p>No published travel packages match your current search or promotion filter. You can configure a custom trip directly through any of our four services.</p>
+          <div class="badge-row">
+            <a href="{{ route('deals.index') }}" class="button ghost">View All Packages</a>
+            <a href="{{ route('home') }}#service-desk" class="button">Browse All Services</a>
           </div>
         </div>
       @endif
     </section>
+
+    @if(isset($activePromotions) && $activePromotions->isNotEmpty() && empty($selectedPromotion))
+      <section class="section" aria-labelledby="deals-promotions-title">
+        <div class="section-head">
+          <div>
+            <h2 id="deals-promotions-title">Active Promotions</h2>
+            <p class="section-kicker-note">Select any promotion to filter eligible packages</p>
+          </div>
+        </div>
+        <div class="offer-field">
+          @foreach($activePromotions as $promotion)
+            @include('partials.promotion-card', ['promotion' => $promotion])
+          @endforeach
+        </div>
+      </section>
+    @endif
   </div>
 </main>
-@endsection
 
+@include('partials.package-dialog')
+@endsection

@@ -16,8 +16,8 @@ test('driver operations migrations can be rolled back and re-applied cleanly wit
     expect(Schema::hasColumn('bookings', 'assigned_driver_id'))->toBeTrue();
     expect(Schema::hasColumn('bookings', 'current_driver_assignment_id'))->toBeTrue();
 
-    // Rollback the 9 offers, handover, incident, privacy & config-snapshot migration steps (3 Phase 10A + 1 Phase 16 + 3 Phase 15 + 2 Phase 14)
-    $exitCode = Artisan::call('migrate:rollback', ['--step' => 9]);
+    // Rollback the 12 offers, handover, incident, privacy, config-snapshot & installer/site-management migration steps
+    $exitCode = Artisan::call('migrate:rollback', ['--step' => 12]);
     expect($exitCode)->toBe(0);
 
     // Assert Phase 14 tables and columns are dropped cleanly

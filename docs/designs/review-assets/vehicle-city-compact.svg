@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" role="img" aria-label="Synthetic staging illustration of City Compact hatchback (SYNTH-003)">
+  <rect width="480" height="240" fill="#0C1445"/>
+  <line x1="28" y1="186" x2="452" y2="186" stroke="#334180" stroke-width="2"/>
+  <path d="M98 156 L124 102 Q132 88 152 88 L264 88 Q284 88 302 106 L342 132 L366 142 Q378 148 378 162 L378 172 L94 172 Q90 162 98 156 Z" fill="#F8FAFC"/>
+  <path d="M138 100 L198 100 L198 130 L124 130 Z" fill="#18235D"/>
+  <path d="M210 100 L264 100 Q278 100 296 116 L312 130 L210 130 Z" fill="#18235D"/>
+  <rect x="202" y="138" width="16" height="4" rx="2" fill="#94A3B8"/>
+  <circle cx="148" cy="172" r="24" fill="#0C1445" stroke="#FBBF24" stroke-width="6"/>
+  <circle cx="148" cy="172" r="9" fill="#CBD5E1"/>
+  <circle cx="326" cy="172" r="24" fill="#0C1445" stroke="#FBBF24" stroke-width="6"/>
+  <circle cx="326" cy="172" r="9" fill="#CBD5E1"/>
+  <rect x="18" y="18" width="128" height="24" rx="4" fill="#18235D" stroke="#FBBF24" stroke-width="1"/>
+  <text x="82" y="34" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FBBF24">SYNTH-003 · DEMO</text>
+</svg>
+

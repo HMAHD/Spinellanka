@@ -165,21 +165,32 @@ class Booking extends Model
                     'order' => $stop->stop_order,
                     'location' => $stop->location_text,
                     'wait' => $stop->planned_waiting_minutes,
+                    'latitude' => $stop->latitude !== null ? round((float) $stop->latitude, 6) : null,
+                    'longitude' => $stop->longitude !== null ? round((float) $stop->longitude, 6) : null,
                 ];
             }
-            $payloadData = [
-                'type' => 'ride',
-                'pickup_time' => $detail->pickup_time ? $detail->pickup_time->setTimezone('Asia/Colombo')->format('Y-m-d H:i:s') : '',
-                'origin_text' => $detail->origin_text,
-                'destination_text' => $detail->destination_text,
-                'has_return' => $detail->has_return,
-                'return_pickup_time' => $detail->return_pickup_time ? $detail->return_pickup_time->setTimezone('Asia/Colombo')->format('Y-m-d H:i:s') : null,
-                'passenger_count' => $detail->passenger_count,
-                'luggage_count' => $detail->luggage_count,
-                'stops' => $stopsData,
-                'vehicle_id' => $this->vehicle_id,
-                'total_amount_minor_units' => $this->total_amount_minor_units,
-            ];
+
+            $payloadData = self::buildRideRequestHashPayload(
+                pickupTime: $detail->pickup_time,
+                originText: $detail->origin_text,
+                destinationText: $detail->destination_text,
+                hasReturn: $detail->has_return,
+                returnPickupTime: $detail->return_pickup_time,
+                passengerCount: $detail->passenger_count,
+                luggageCount: $detail->luggage_count,
+                stopsData: $stopsData,
+                vehicleId: $this->vehicle_id,
+                totalAmountMinorUnits: $this->total_amount_minor_units,
+                originLat: $detail->origin_latitude,
+                originLng: $detail->origin_longitude,
+                destinationLat: $detail->destination_latitude,
+                destinationLng: $detail->destination_longitude,
+                outboundDistanceKm: $detail->estimated_outbound_distance_km,
+                outboundDurationMinutes: $detail->estimated_outbound_duration_minutes,
+                returnDistanceKm: $detail->estimated_return_distance_km,
+                returnDurationMinutes: $detail->estimated_return_duration_minutes,
+                routeMapData: is_array($detail->route_map_data) ? $detail->route_map_data : null,
+            );
 
             return hash('sha256', serialize($payloadData));
         }
@@ -205,6 +216,58 @@ class Booking extends Model
         }
 
         return hash('sha256', serialize(['vehicle_id' => $this->vehicle_id]));
+    }
+
+    /**
+     * Canonical payload builder shared by web Ride submission, manual Ride booking, and verification hash checks.
+     *
+     * @param  array<int, array<string, mixed>>  $stopsData
+     * @param  array<string, mixed>|null  $routeMapData
+     * @return array<string, mixed>
+     */
+    public static function buildRideRequestHashPayload(
+        ?Carbon $pickupTime,
+        string $originText,
+        string $destinationText,
+        bool $hasReturn,
+        ?Carbon $returnPickupTime,
+        int $passengerCount,
+        int $luggageCount,
+        array $stopsData,
+        ?int $vehicleId,
+        ?int $totalAmountMinorUnits,
+        ?float $originLat = null,
+        ?float $originLng = null,
+        ?float $destinationLat = null,
+        ?float $destinationLng = null,
+        ?float $outboundDistanceKm = null,
+        ?int $outboundDurationMinutes = null,
+        ?float $returnDistanceKm = null,
+        ?int $returnDurationMinutes = null,
+        ?array $routeMapData = null,
+    ): array {
+        return [
+            'type' => 'ride',
+            'pickup_time' => $pickupTime ? $pickupTime->copy()->setTimezone('Asia/Colombo')->format('Y-m-d H:i:s') : '',
+            'origin_text' => $originText,
+            'origin_latitude' => $originLat !== null ? round($originLat, 6) : null,
+            'origin_longitude' => $originLng !== null ? round($originLng, 6) : null,
+            'destination_text' => $destinationText,
+            'destination_latitude' => $destinationLat !== null ? round($destinationLat, 6) : null,
+            'destination_longitude' => $destinationLng !== null ? round($destinationLng, 6) : null,
+            'has_return' => $hasReturn,
+            'return_pickup_time' => $returnPickupTime ? $returnPickupTime->copy()->setTimezone('Asia/Colombo')->format('Y-m-d H:i:s') : null,
+            'passenger_count' => $passengerCount,
+            'luggage_count' => $luggageCount,
+            'stops' => $stopsData,
+            'estimated_outbound_distance_km' => $outboundDistanceKm !== null ? round($outboundDistanceKm, 1) : null,
+            'estimated_outbound_duration_minutes' => $outboundDurationMinutes,
+            'estimated_return_distance_km' => $returnDistanceKm !== null ? round($returnDistanceKm, 1) : null,
+            'estimated_return_duration_minutes' => $returnDurationMinutes,
+            'route_map_data' => $routeMapData !== null ? json_encode($routeMapData, JSON_THROW_ON_ERROR) : null,
+            'vehicle_id' => $vehicleId,
+            'total_amount_minor_units' => $totalAmountMinorUnits,
+        ];
     }
 
     public function isPending(): bool

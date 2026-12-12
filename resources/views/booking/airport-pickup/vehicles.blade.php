@@ -23,28 +23,26 @@
       </ol>
     </div>
 
-    <!-- Criteria Summary Banner -->
-    <section class="criteria-summary-banner" aria-label="Selected flight criteria">
-      <div class="criteria-summary-content">
-        <div class="summary-pill">
-          <span class="pill-label">Flight</span>
-          <span class="pill-value">{{ $criteria->flightNumber }} ({{ $criteria->airport }})</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Arrival</span>
-          <span class="pill-value">{{ $criteria->arrivalTime->format('D, d M Y @ H:i') }} <small>(Asia/Colombo)</small></span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Destination</span>
-          <span class="pill-value">{{ Str::limit($criteria->destinationText, 30) }}</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Party</span>
-          <span class="pill-value">{{ $criteria->passengerCount }} Pass &bull; {{ $criteria->luggageCount }} Bags</span>
-        </div>
+    @php
+      $pickupPills = [
+        ['label' => 'Flight', 'value' => $criteria->flightNumber . ' (' . $criteria->airport . ')'],
+        ['label' => 'Arrival', 'value' => $criteria->arrivalTime->format('D, d M Y @ H:i') . ' (Asia/Colombo)'],
+        ['label' => 'Destination', 'value' => Str::limit($criteria->destinationText, 30)],
+        ['label' => 'Party', 'value' => $criteria->passengerCount . ' Pass · ' . $criteria->luggageCount . ' Bags'],
+      ];
+    @endphp
+    @include('partials.modify-search-bar', [
+      'summaryLabel' => 'Selected flight criteria',
+      'pills' => $pickupPills,
+      'editUrl' => route('booking.airport-pickup'),
+      'editLabel' => 'Edit flight details',
+    ])
+
+    @if(session('status'))
+      <div class="alert alert-success" role="status">
+        {{ session('status') }}
       </div>
-      <a href="{{ route('booking.airport-pickup') }}" class="edit-criteria-link">Edit flight details</a>
-    </section>
+    @endif
 
     @if(session('error'))
       <div class="alert alert-error" role="alert">

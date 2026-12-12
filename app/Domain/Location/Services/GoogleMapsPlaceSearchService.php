@@ -7,6 +7,7 @@ namespace App\Domain\Location\Services;
 use App\Domain\Location\Contracts\PlaceSearchContract;
 use App\Domain\Location\DTOs\LocationCoordinate;
 use App\Domain\Location\DTOs\PlaceSearchResult;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -19,8 +20,9 @@ class GoogleMapsPlaceSearchService implements PlaceSearchContract
         protected ?string $apiKey = null,
         protected int $timeoutSeconds = 5,
     ) {
-        $this->apiKey = $apiKey ?? config('services.maps.key');
-        $this->timeoutSeconds = max(1, min(10, (int) config('services.maps.timeout_seconds', $timeoutSeconds)));
+        $runtime = app(RuntimeProviderConfig::class);
+        $this->apiKey = $apiKey ?? $runtime->mapsKey();
+        $this->timeoutSeconds = max(1, min(10, $runtime->mapsTimeoutSeconds()));
     }
 
     /**
@@ -52,7 +54,7 @@ class GoogleMapsPlaceSearchService implements PlaceSearchContract
                 'X-Goog-Api-Key' => (string) $this->apiKey,
                 'X-Goog-FieldMask' => 'places.id,places.displayName,places.formattedAddress,places.location',
             ];
-            $allowedOrigin = config('services.maps.allowed_origin');
+            $allowedOrigin = app(RuntimeProviderConfig::class)->mapsAllowedOrigin();
             if (is_string($allowedOrigin) && $allowedOrigin !== '') {
                 $headers['Referer'] = $allowedOrigin;
             }

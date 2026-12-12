@@ -186,3 +186,155 @@ test('alert service detects delivery failures and stale requests', function (): 
     $failures = $this->alertService->getDeliveryFailureAlerts();
     expect($failures)->toHaveCount(1);
 });
+
+test('alert service bounds conflicts and unassigned trips to time window and caps each category at 10 and aggregate at 50', function (): void {
+    $now = Carbon::now('Asia/Colombo');
+
+    // Out-of-window conflict (20 days ago) should be excluded when checking current 48h window
+    $oldVeh = Vehicle::factory()->create();
+    VehicleScheduleBlock::factory()->create([
+        'vehicle_id' => $oldVeh->id,
+        'kind' => ScheduleBlockKind::ConfirmedBooking,
+        'status' => ScheduleBlockStatus::Active,
+        'starts_at' => $now->copy()->subDays(20),
+        'ends_at' => $now->copy()->subDays(20)->addHours(2),
+        'effective_start' => $now->copy()->subDays(20),
+        'effective_end' => $now->copy()->subDays(20)->addHours(2),
+        'blocks_availability' => true,
+    ]);
+    VehicleScheduleBlock::factory()->create([
+        'vehicle_id' => $oldVeh->id,
+        'kind' => ScheduleBlockKind::Maintenance,
+        'status' => ScheduleBlockStatus::Active,
+        'starts_at' => $now->copy()->subDays(20)->addMinutes(30),
+        'ends_at' => $now->copy()->subDays(20)->addHours(3),
+        'effective_start' => $now->copy()->subDays(20)->addMinutes(30),
+        'effective_end' => $now->copy()->subDays(20)->addHours(3),
+        'blocks_availability' => true,
+    ]);
+
+    // 12 in-window conflicts -> cap at 10
+    for ($i = 0; $i < 12; $i++) {
+        $v = Vehicle::factory()->create();
+        $slotStart = $now->copy()->addHours(2 + $i);
+        VehicleScheduleBlock::factory()->create([
+            'vehicle_id' => $v->id,
+            'kind' => ScheduleBlockKind::ConfirmedBooking,
+            'status' => ScheduleBlockStatus::Active,
+            'starts_at' => $slotStart,
+            'ends_at' => $slotStart->copy()->addHours(2),
+            'effective_start' => $slotStart,
+            'effective_end' => $slotStart->copy()->addHours(2),
+            'group_id' => "grp-c1-{$i}",
+            'blocks_availability' => true,
+        ]);
+        VehicleScheduleBlock::factory()->create([
+            'vehicle_id' => $v->id,
+            'kind' => ScheduleBlockKind::Maintenance,
+            'status' => ScheduleBlockStatus::Active,
+            'starts_at' => $slotStart->copy()->addMinutes(30),
+            'ends_at' => $slotStart->copy()->addHours(3),
+            'effective_start' => $slotStart->copy()->addMinutes(30),
+            'effective_end' => $slotStart->copy()->addHours(3),
+            'group_id' => "grp-c2-{$i}",
+            'blocks_availability' => true,
+        ]);
+    }
+
+    // Out-of-window unassigned trip (5 days away) + 12 in-window unassigned trips -> cap at 10
+    $farBooking = Booking::factory()->create([
+        'status' => BookingStatus::Confirmed,
+        'service_type' => ServiceType::AirportPickup->value,
+        'assigned_driver_id' => null,
+    ]);
+    AirportPickupDetail::create([
+        'booking_id' => $farBooking->id,
+        'airport' => 'CMB',
+        'flight_number' => 'UL-FAR',
+        'arrival_time' => $now->copy()->addDays(5),
+        'passenger_count' => 1,
+        'luggage_count' => 1,
+        'destination_text' => 'Kandy',
+    ]);
+
+    for ($i = 0; $i < 12; $i++) {
+        $b = Booking::factory()->create([
+            'status' => BookingStatus::Confirmed,
+            'service_type' => ServiceType::AirportPickup->value,
+            'assigned_driver_id' => null,
+        ]);
+        AirportPickupDetail::create([
+            'booking_id' => $b->id,
+            'airport' => 'CMB',
+            'flight_number' => "UL-{$i}",
+            'arrival_time' => $now->copy()->addHours(4 + $i),
+            'passenger_count' => 1,
+            'luggage_count' => 1,
+            'destination_text' => 'Colombo',
+        ]);
+    }
+
+    // 12 deadlines + 12 stale requests + 12 failed deliveries -> cap at 10 each
+    for ($i = 0; $i < 12; $i++) {
+        $propBooking = Booking::factory()->create(['status' => BookingStatus::UnderReview]);
+        Proposal::factory()->create([
+            'booking_id' => $propBooking->id,
+            'status' => ProposalStatus::Sent,
+            'expires_at' => $now->copy()->addMinutes(20 + $i),
+        ]);
+
+        Booking::factory()->create([
+            'status' => BookingStatus::Submitted,
+            'created_at' => $now->copy()->subHours(26 + $i),
+        ]);
+
+        MessageDelivery::factory()->create([
+            'booking_id' => $propBooking->id,
+            'status' => MessageDeliveryStatus::Failed,
+            'recipient_identifier' => "+447700900{$i}99",
+            'last_error_message' => "RAW_TWILIO_ERR_{$i}",
+        ]);
+    }
+
+    expect($this->alertService->getConflictAlerts($now, $now->copy()->addHours(48)))->toHaveCount(10);
+    expect($this->alertService->getUnassignedTripAlerts($now, $now->copy()->addHours(48)))->toHaveCount(10);
+    expect($this->alertService->getDeadlineAlerts())->toHaveCount(10);
+    expect($this->alertService->getStaleRequestAlerts())->toHaveCount(10);
+    expect($this->alertService->getDeliveryFailureAlerts())->toHaveCount(10);
+
+    // Aggregate with limitPerCategory = 15 produces 75 candidates -> capped at 50, Critical before Warning, ordered by sortAt
+    $aggregate = $this->alertService->getActiveAlerts($now, $now->copy()->addHours(48), 15);
+    expect($aggregate)->toHaveCount(50);
+
+    $seenWarning = false;
+    foreach ($aggregate as $idx => $item) {
+        expect($item->sortAt)->not->toBeNull();
+        if ($item->severity === OperationalAlertSeverity::Warning) {
+            $seenWarning = true;
+        }
+        if ($seenWarning) {
+            expect($item->severity)->not->toBe(OperationalAlertSeverity::Critical);
+        }
+        if ($idx > 0 && $aggregate[$idx - 1]->severity === $item->severity) {
+            expect($aggregate[$idx - 1]->sortAt->lte($item->sortAt))->toBeTrue();
+        }
+    }
+});
+
+test('failed delivery alert redacts raw recipient identifier and raw provider error', function (): void {
+    $booking = Booking::factory()->create(['reference' => 'BKG-REDACT1']);
+
+    MessageDelivery::factory()->create([
+        'booking_id' => $booking->id,
+        'status' => MessageDeliveryStatus::Failed,
+        'recipient_identifier' => '+447911123456',
+        'last_error_message' => 'SMTP 535 Authentication credentials invalid secret_token_abc',
+    ]);
+
+    $failures = $this->alertService->getDeliveryFailureAlerts();
+    expect($failures)->toHaveCount(1)
+        ->and($failures[0]->description)->toContain('BKG-REDACT1')
+        ->and($failures[0]->description)->not->toContain('+447911123456')
+        ->and($failures[0]->description)->not->toContain('secret_token_abc')
+        ->and($failures[0]->description)->not->toContain('SMTP 535');
+});

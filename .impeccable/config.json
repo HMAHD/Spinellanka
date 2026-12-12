@@ -8,6 +8,24 @@
         "value": "inter",
         "createdAt": "2026-11-18T13:53:37.958Z",
         "reason": "Approved production direction in docs/planning/06-production-design-direction.md and the public-shell surface brief specifies self-hosted Inter Variable."
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/designs/spinellanka-client-ui-review.html"
+        ],
+        "createdAt": "2026-12-04T09:34:52.957Z",
+        "reason": "Runtime URL scan reports no low-contrast elements; the static detector combines a light-on-dark token with an unrelated white surface."
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "docs/designs/spinellanka-client-ui-review.html"
+        ],
+        "createdAt": "2026-12-04T09:36:21.041Z",
+        "reason": "The two zero-opacity raster layers are inactive frames in the single authored hero crossfade and rotate into view."
       }
     ]
   }

@@ -7,6 +7,7 @@ namespace App\Domain\Messaging\Adapters;
 use App\Domain\Messaging\Contracts\TransactionalMailer;
 use App\Domain\Messaging\DTOs\DeliveryResult;
 use App\Domain\Messaging\DTOs\EmailMessage;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -15,14 +16,15 @@ class PostmarkTransactionalMailer implements TransactionalMailer
 {
     private ?string $serverToken;
 
-    private ?string $senderEmail;
+    private string $senderEmail;
 
     public function __construct(
         ?string $serverToken = null,
         ?string $senderEmail = null,
     ) {
-        $this->serverToken = $serverToken ?? config('services.postmark.server_token');
-        $this->senderEmail = $senderEmail ?? config('mail.from.address', 'dispatch@spinellanka.com');
+        $runtime = app(RuntimeProviderConfig::class);
+        $this->serverToken = $serverToken ?? $runtime->postmarkServerToken();
+        $this->senderEmail = $senderEmail ?? ($runtime->mailFromAddress() ?? 'dispatch@spinellanka.com');
     }
 
     public function send(EmailMessage $message): DeliveryResult

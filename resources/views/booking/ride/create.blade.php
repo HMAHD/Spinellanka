@@ -2,6 +2,7 @@
 
 @section('title', 'Book a Ride — Spinellanka')
 @section('meta_description', 'Book a chauffeured point-to-point journey or multi-stop ride across Sri Lanka with exact-vehicle selection and transparent pricing.')
+@section('referrer_policy', 'origin')
 
 @section('content')
 <main id="main-content" class="booking-page">
@@ -45,7 +46,12 @@
       // Extract stops from draft (No-JS actions), session criteria, or old input
       $stopsList = old('stops', $draft['stops'] ?? (
           $criteria && !empty($criteria->stops) 
-              ? array_map(fn($s) => ['location_text' => $s->locationText, 'waiting_minutes' => $s->plannedWaitingMinutes], $criteria->stops)
+              ? array_map(fn($s) => [
+                  'location_text' => $s->locationText,
+                  'waiting_minutes' => $s->plannedWaitingMinutes,
+                  'latitude' => $s->latitude,
+                  'longitude' => $s->longitude,
+                ], $criteria->stops)
               : []
       ));
       if (!is_array($stopsList)) {
@@ -55,7 +61,13 @@
       $pickupDateVal = old('pickup_date', $draft['pickup_date'] ?? ($criteria?->pickupTime?->format('Y-m-d') ?? now('Asia/Colombo')->addDays(1)->format('Y-m-d')));
       $pickupTimeVal = old('pickup_time', $draft['pickup_time'] ?? ($criteria?->pickupTime?->format('H:i') ?? '09:00'));
       $originVal = old('origin_text', $draft['origin_text'] ?? ($criteria?->originText ?? ''));
+      $originPlaceIdVal = old('origin_place_id', $draft['origin_place_id'] ?? '');
+      $originLatVal = old('origin_latitude', $draft['origin_latitude'] ?? ($criteria?->originLat ?? ''));
+      $originLngVal = old('origin_longitude', $draft['origin_longitude'] ?? ($criteria?->originLng ?? ''));
       $destVal = old('destination_text', $draft['destination_text'] ?? ($criteria?->destinationText ?? ''));
+      $destPlaceIdVal = old('destination_place_id', $draft['destination_place_id'] ?? '');
+      $destLatVal = old('destination_latitude', $draft['destination_latitude'] ?? ($criteria?->destinationLat ?? ''));
+      $destLngVal = old('destination_longitude', $draft['destination_longitude'] ?? ($criteria?->destinationLng ?? ''));
       $passCountVal = old('passenger_count', $draft['passenger_count'] ?? ($criteria?->passengerCount ?? 2));
       $luggageCountVal = old('luggage_count', $draft['luggage_count'] ?? ($criteria?->luggageCount ?? 2));
       $returnDateVal = old('return_date', $draft['return_date'] ?? ($criteria?->returnPickupTime?->format('Y-m-d') ?? now('Asia/Colombo')->addDays(1)->format('Y-m-d')));
@@ -74,23 +86,32 @@
           <!-- Section: Journey Origin & Final Destination -->
           <fieldset class="form-section">
             <legend class="section-title">Pickup Origin &amp; Destination</legend>
-            <p class="section-desc">Specify where your chauffeured journey begins and your final destination. Southern &amp; Central Expressway tolls are included.</p>
+            <p class="section-desc">Specify where your chauffeured journey begins and your final destination. Applicable expressway routing is detailed after vehicle search.</p>
 
             <div class="form-group">
               <label for="origin_text">Pickup Origin / Hotel Address <span class="required">*</span></label>
-              <input type="text" id="origin_text" name="origin_text" value="{{ $originVal }}" placeholder="e.g. Cinnamon Grand, Colombo 03 or Bandaranaike Airport" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('origin_text') is-invalid @enderror" aria-describedby="origin-hint">
+              <div class="sl-autocomplete-wrap">
+                <input type="text" id="origin_text" name="origin_text" value="{{ $originVal }}" placeholder="e.g. Cinnamon Grand, Colombo 03" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('origin_text') is-invalid @enderror" aria-describedby="origin-hint">
+                <input type="hidden" id="origin_place_id" name="origin_place_id" value="{{ $originPlaceIdVal }}">
+                <input type="hidden" id="origin_latitude" name="origin_latitude" value="{{ $originLatVal }}">
+                <input type="hidden" id="origin_longitude" name="origin_longitude" value="{{ $originLngVal }}">
+              </div>
+              <div class="point-pin-actions">
+                <button type="button" class="button ghost pin-btn" data-pin-trigger="origin">Set pin on map</button>
+                <button type="button" class="button ghost pin-btn" data-pin-clear="origin" @if($originLatVal === '' || $originLatVal === null) hidden @endif>Clear pin</button>
+              </div>
               <small id="origin-hint" class="form-hint">Enter hotel name, landmark, or street address. Chauffeur arrives 15 minutes before scheduled pickup.</small>
               @error('origin_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
 
             <!-- Dynamic Stops Builder (Progressive Enhancement) -->
-            <div class="stops-builder-container" id="stops-builder-section" style="margin: 1.5rem 0; padding: 1.25rem; background: var(--color-surface-sunken, #f8fafc); border: 1px solid var(--color-border, #e2e8f0); border-radius: 8px;">
+            <div class="stops-builder-container" id="stops-builder-section" style="margin: 1.5rem 0; padding-block: 1rem;">
               <div class="stops-builder-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
                 <div>
-                  <h2 style="font-size: 1rem; font-weight: 600; margin: 0; color: var(--color-text-primary, #0f172a);">
+                  <h2 style="font-size: 1rem; font-weight: 600; margin: 0; color: var(--navy, #0c1445);">
                     En-Route Stops (Optional, Max 10)
                   </h2>
-                  <small style="color: var(--color-text-secondary, #64748b);">Add sightseeing stops, meal breaks, or intermediate passenger pickups.</small>
+                  <small style="color: var(--muted, #475569);">Add sightseeing stops, meal breaks, or intermediate passenger pickups.</small>
                 </div>
                 <button type="submit" name="action" value="add_stop" id="add-stop-btn" class="secondary-button" style="padding: 0.4rem 0.85rem; font-size: 0.875rem;" {{ count($stopsList) >= 10 ? 'disabled' : '' }}>
                   + Add Intermediate Stop
@@ -104,9 +125,12 @@
                       {{ $idx + 1 }}
                     </span>
 
-                    <div class="stop-loc-wrap">
+                    <div class="stop-loc-wrap sl-autocomplete-wrap">
                       <label for="stop_loc_{{ $idx }}" class="sr-only">Stop {{ $idx + 1 }} Location</label>
                       <input type="text" id="stop_loc_{{ $idx }}" name="stops[{{ $idx }}][location_text]" value="{{ $stop['location_text'] ?? '' }}" placeholder="Stop address or landmark (e.g. Bentota Beach)" class="form-input" required>
+                      <input type="hidden" name="stops[{{ $idx }}][place_id]" value="{{ $stop['place_id'] ?? '' }}">
+                      <input type="hidden" name="stops[{{ $idx }}][latitude]" value="{{ $stop['latitude'] ?? '' }}">
+                      <input type="hidden" name="stops[{{ $idx }}][longitude]" value="{{ $stop['longitude'] ?? '' }}">
                     </div>
 
                     <div class="stop-wait-wrap">
@@ -132,6 +156,12 @@
                       <button type="submit" formnovalidate name="action" value="move_down_{{ $idx }}" class="icon-button stop-move-down js-move-down" aria-label="Move stop {{ $idx + 1 }} down" {{ $idx === count($stopsList) - 1 ? 'disabled' : '' }}>
                         &darr;
                       </button>
+                      <button type="button" class="icon-button pin-btn" data-pin-trigger="stop" aria-label="Pin stop {{ $idx + 1 }} on map">
+                        Pin
+                      </button>
+                      <button type="button" class="icon-button pin-btn" data-pin-clear="stop" aria-label="Clear stop {{ $idx + 1 }} pin" @if(empty($stop['latitude'])) hidden @endif>
+                        Clr
+                      </button>
                       <button type="submit" formnovalidate name="action" value="remove_stop_{{ $idx }}" class="icon-button stop-remove js-remove" aria-label="Remove stop {{ $idx + 1 }}">
                         &times;
                       </button>
@@ -144,14 +174,23 @@
                 @endforelse
               </div>
 
-              <small style="display: block; margin-top: 0.75rem; font-size: 0.75rem; color: var(--color-text-muted, #94a3b8);">
+              <small style="display: block; margin-top: 0.75rem; font-size: 0.875rem; color: var(--muted, #475569);">
                 * Cumulative waiting across all stops is capped at 480 minutes (8 hours). Chauffeur stays with vehicle.
               </small>
             </div>
 
             <div class="form-group">
               <label for="destination_text">Final Destination / Drop-off Address <span class="required">*</span></label>
-              <input type="text" id="destination_text" name="destination_text" value="{{ $destVal }}" placeholder="e.g. Amangalla, Galle Fort or Sigiriya Village Hotel" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('destination_text') is-invalid @enderror" aria-describedby="dest-hint">
+              <div class="sl-autocomplete-wrap">
+                <input type="text" id="destination_text" name="destination_text" value="{{ $destVal }}" placeholder="e.g. Amangalla, Galle Fort or Sigiriya Village Hotel" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('destination_text') is-invalid @enderror" aria-describedby="dest-hint">
+                <input type="hidden" id="destination_place_id" name="destination_place_id" value="{{ $destPlaceIdVal }}">
+                <input type="hidden" id="destination_latitude" name="destination_latitude" value="{{ $destLatVal }}">
+                <input type="hidden" id="destination_longitude" name="destination_longitude" value="{{ $destLngVal }}">
+              </div>
+              <div class="point-pin-actions">
+                <button type="button" class="button ghost pin-btn" data-pin-trigger="destination">Set pin on map</button>
+                <button type="button" class="button ghost pin-btn" data-pin-clear="destination" @if($destLatVal === '' || $destLatVal === null) hidden @endif>Clear pin</button>
+              </div>
               <small id="dest-hint" class="form-hint">Final drop-off point where outbound journey concludes.</small>
               @error('destination_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
@@ -239,20 +278,63 @@
 
           <div class="form-actions" style="margin-top: 1.5rem;">
             <button type="submit" name="action" value="search" class="primary-button submit-btn">
-              Find Available Vehicles &rarr;
+              Check available vehicles &rarr;
             </button>
           </div>
         </form>
       </div>
 
-      <!-- Sidebar: Route Policy & Inclusions -->
+      <!-- Sidebar: Schematic Route Map, Policy & Inclusions -->
       <aside class="booking-sidebar">
+        @php
+          $rideSteps = ['Pickup: ' . ($originVal !== '' ? $originVal : 'Pickup origin')];
+          $rideInitialPoints = [
+            [
+              'label' => $originVal !== '' ? $originVal : 'Pickup origin',
+              'place_id' => $originPlaceIdVal !== '' ? $originPlaceIdVal : null,
+              'latitude' => is_numeric($originLatVal) ? (float) $originLatVal : null,
+              'longitude' => is_numeric($originLngVal) ? (float) $originLngVal : null,
+            ],
+          ];
+          foreach ($stopsList as $idx => $s) {
+            $locText = trim((string) ($s['location_text'] ?? ''));
+            $waitMin = (int) ($s['waiting_minutes'] ?? 0);
+            $rideSteps[] = 'Stop ' . ($idx + 1) . ': ' . ($locText !== '' ? $locText : 'En-route stop') . ($waitMin > 0 ? " ({$waitMin} min wait)" : '');
+            $rideInitialPoints[] = [
+              'label' => $locText !== '' ? $locText : 'Stop ' . ($idx + 1),
+              'place_id' => ! empty($s['place_id']) ? (string) $s['place_id'] : null,
+              'latitude' => isset($s['latitude']) && is_numeric($s['latitude']) ? (float) $s['latitude'] : null,
+              'longitude' => isset($s['longitude']) && is_numeric($s['longitude']) ? (float) $s['longitude'] : null,
+            ];
+          }
+          $rideSteps[] = 'Drop-off: ' . ($destVal !== '' ? $destVal : 'Final destination');
+          $rideInitialPoints[] = [
+            'label' => $destVal !== '' ? $destVal : 'Final destination',
+            'place_id' => $destPlaceIdVal !== '' ? $destPlaceIdVal : null,
+            'latitude' => is_numeric($destLatVal) ? (float) $destLatVal : null,
+            'longitude' => is_numeric($destLngVal) ? (float) $destLngVal : null,
+          ];
+          if ($hasReturnOld) {
+            $rideSteps[] = 'Return leg included';
+          }
+        @endphp
+        @include('partials.booking-route-map', [
+          'mode' => 'ride',
+          'elementId' => 'ride-route-map',
+          'allowPreview' => true,
+          'allowPinning' => true,
+          'hasReturn' => (bool) $hasReturnOld,
+          'steps' => $rideSteps,
+          'initialPoints' => $rideInitialPoints,
+          'initialPreview' => $criteria?->routeMapData,
+        ])
+
         <div class="sidebar-card">
           <h2 class="sidebar-title">What is Included</h2>
           <ul class="policy-list">
             <li><strong>Exact Vehicle:</strong> You select the exact unit (make, model, license plate) with verified luggage capacity.</li>
             <li><strong>Dedicated Chauffeur:</strong> English-speaking permanent chauffeur vetted by Spinellanka operations.</li>
-            <li><strong>Expressway Tolls Included:</strong> Southern (E01), Outer Circular (E02), and Katunayake (E03) tolls included in base rate.</li>
+            <li><strong>Route Coordination:</strong> Expressway routing preference and itemized charges are confirmed during availability review.</li>
             <li><strong>Grace Period:</strong> 45-minute courtesy waiting at pickup origin before no-show fee applies.</li>
             <li><strong>Route Policy:</strong> {{ config('booking.ride.route_change_policy') }}</li>
             <li><strong>Transparent Pricing:</strong> Immediate itemized estimate or seamless Custom Quote review for non-standard routes.</li>
@@ -269,130 +351,5 @@
     </div>
   </div>
 </main>
-
-<script>
-// Progressive Enhancement: Client-side dynamic stops addition without page reload
-document.addEventListener('DOMContentLoaded', function () {
-  const addBtn = document.getElementById('add-stop-btn');
-  const container = document.getElementById('stops-container');
-  const noStopsMsg = document.getElementById('no-stops-msg');
-  const statusRegion = document.getElementById('reorder-status');
-
-  if (!addBtn || !container) return;
-
-  // Intercept Add Stop button for JS-enabled users
-  addBtn.addEventListener('click', function (e) {
-    const currentRows = container.querySelectorAll('.stop-row');
-    if (currentRows.length >= 10) return;
-
-    e.preventDefault();
-    if (noStopsMsg) noStopsMsg.style.display = 'none';
-
-    const newIndex = currentRows.length;
-    const row = document.createElement('div');
-    row.className = 'stop-row';
-    row.dataset.index = newIndex;
-    row.setAttribute('role', 'listitem');
-    row.style.cssText = 'display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.75rem; padding: 0.75rem; background: var(--color-surface, #ffffff); border: 1px solid var(--color-border, #e2e8f0); border-radius: 6px; flex-wrap: wrap;';
-
-    row.innerHTML = `
-      <span class="stop-badge" aria-label="Stop ${newIndex + 1}" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--cloud-step, #f8fafc); color: var(--navy, #0c1445); font-weight: 700; font-size: 0.8rem; flex-shrink: 0; margin-top: 0.25rem;">
-        ${newIndex + 1}
-      </span>
-      <div class="stop-loc-wrap">
-        <label for="stop_loc_${newIndex}" class="sr-only">Stop ${newIndex + 1} Location</label>
-        <input type="text" id="stop_loc_${newIndex}" name="stops[${newIndex}][location_text]" placeholder="Stop address or landmark" class="form-input" required>
-      </div>
-      <div class="stop-wait-wrap">
-        <label for="stop_wait_${newIndex}" class="sr-only">Stop ${newIndex + 1} Waiting Duration</label>
-        <select id="stop_wait_${newIndex}" name="stops[${newIndex}][waiting_minutes]" class="form-input">
-          <option value="0">No waiting</option>
-          <option value="15">15 min</option>
-          <option value="30">30 min</option>
-          <option value="60">1 hour</option>
-          <option value="90">1.5 hours</option>
-          <option value="120">2 hours</option>
-          <option value="180">3 hours</option>
-          <option value="240">4 hours</option>
-          <option value="300">5 hours</option>
-        </select>
-      </div>
-      <div class="stop-actions" style="display: flex; gap: 0.35rem; align-items: center;">
-        <button type="button" class="icon-button js-move-up" aria-label="Move stop up">&uarr;</button>
-        <button type="button" class="icon-button js-move-down" aria-label="Move stop down">&darr;</button>
-        <button type="button" class="icon-button stop-remove js-remove" aria-label="Remove stop">&times;</button>
-      </div>
-    `;
-
-    container.appendChild(row);
-    reindexStops();
-    if (statusRegion) statusRegion.textContent = `Stop ${newIndex + 1} added.`;
-    row.querySelector('input')?.focus();
-
-    if (container.querySelectorAll('.stop-row').length >= 10) {
-      addBtn.disabled = true;
-    }
-  });
-
-  // Event delegation for JS move and remove buttons
-  container.addEventListener('click', function (e) {
-    const row = e.target.closest('.stop-row');
-    if (!row) return;
-
-    if (e.target.closest('.js-remove')) {
-      e.preventDefault();
-      row.remove();
-      reindexStops();
-      if (statusRegion) statusRegion.textContent = 'Stop removed.';
-      if (container.querySelectorAll('.stop-row').length < 10) {
-        addBtn.disabled = false;
-      }
-      if (container.querySelectorAll('.stop-row').length === 0 && noStopsMsg) {
-        noStopsMsg.style.display = 'block';
-      }
-    } else if (e.target.closest('.js-move-up')) {
-      e.preventDefault();
-      const prev = row.previousElementSibling;
-      if (prev && prev.classList.contains('stop-row')) {
-        container.insertBefore(row, prev);
-        reindexStops();
-        if (statusRegion) statusRegion.textContent = 'Stop moved up.';
-        row.querySelector('.js-move-up')?.focus();
-      }
-    } else if (e.target.closest('.js-move-down')) {
-      e.preventDefault();
-      const next = row.nextElementSibling;
-      if (next && next.classList.contains('stop-row')) {
-        container.insertBefore(next, row);
-        reindexStops();
-        if (statusRegion) statusRegion.textContent = 'Stop moved down.';
-        row.querySelector('.js-move-down')?.focus();
-      }
-    }
-  });
-
-  function reindexStops() {
-    const rows = container.querySelectorAll('.stop-row');
-    rows.forEach((r, i) => {
-      r.dataset.index = i;
-      const badge = r.querySelector('.stop-badge');
-      if (badge) {
-        badge.textContent = i + 1;
-        badge.setAttribute('aria-label', `Stop ${i + 1}`);
-      }
-      const locInput = r.querySelector('input[type="text"]');
-      if (locInput) {
-        locInput.id = `stop_loc_${i}`;
-        locInput.name = `stops[${i}][location_text]`;
-      }
-      const waitSelect = r.querySelector('select');
-      if (waitSelect) {
-        waitSelect.id = `stop_wait_${i}`;
-        waitSelect.name = `stops[${i}][waiting_minutes]`;
-      }
-    });
-  }
-});
-</script>
 @endsection
 

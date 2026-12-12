@@ -18,6 +18,7 @@ use App\Domain\Location\DTOs\LocationCoordinate;
 use App\Domain\Pricing\DTOs\EstimateRequestData;
 use App\Domain\Pricing\Services\EstimateService;
 use App\Domain\Pricing\Services\PricingService;
+use App\Http\Controllers\Concerns\ManagesBookingHoldSession;
 use App\Models\Estimate;
 use App\Models\Vehicle;
 use Carbon\Carbon;
@@ -28,6 +29,8 @@ use InvalidArgumentException;
 
 class AirportPickupBookingController extends Controller
 {
+    use ManagesBookingHoldSession;
+
     public function __construct(
         protected AirportPickupSuitabilityService $suitabilityService,
         protected AvailabilityService $availabilityService,
@@ -55,6 +58,30 @@ class AirportPickupBookingController extends Controller
                 passengerCount: (int) ($dealPreset['passenger_count'] ?? 2),
                 luggageCount: (int) ($dealPreset['luggage_count'] ?? 2),
             );
+        } elseif ($criteria === null) {
+            $queryDest = $this->sanitizeQueryText($request->query('destination'));
+            $queryAirport = $this->sanitizeQueryText($request->query('airport'), 16);
+            $rawTime = $request->query('arrival_time');
+            $safeTime = is_string($rawTime) && preg_match('/^\d{2}:\d{2}$/', $rawTime) ? $rawTime : '14:30';
+            $queryDate = $this->parseSafeColomboDate($request->query('date'), $safeTime);
+            $queryPax = $request->query('passenger_count');
+            $queryBags = $request->query('luggage_count');
+            $hasExtraQuery = $queryPax !== null || $queryBags !== null || $rawTime !== null;
+
+            if ($queryDest !== null || $queryDate !== null || $queryAirport !== null || $hasExtraQuery) {
+                $arrivalDt = $queryDate ?? Carbon::now('Asia/Colombo')->addDays(2)->setTime(
+                    (int) substr($safeTime, 0, 2),
+                    (int) substr($safeTime, 3, 2)
+                );
+                $criteria = new AirportPickupCriteria(
+                    airport: in_array($queryAirport, ['CMB', 'HRI', 'JAF'], true) ? $queryAirport : 'CMB',
+                    flightNumber: '',
+                    arrivalTime: $arrivalDt,
+                    destinationText: $queryDest ?? '',
+                    passengerCount: is_numeric($queryPax) ? max(1, min(10, (int) $queryPax)) : 2,
+                    luggageCount: is_numeric($queryBags) ? max(0, min(10, (int) $queryBags)) : 2,
+                );
+            }
         }
 
         $places = $this->placeSearchService->search('airport');
@@ -189,7 +216,7 @@ class AirportPickupBookingController extends Controller
 
         $vehicle = Vehicle::where('id', $validated['vehicle_id'])->firstOrFail();
 
-        if (! $vehicle->eligible_for_pickup || $vehicle->status !== VehicleStatus::Active) {
+        if (! $vehicle->eligible_for_pickup || $vehicle->status !== VehicleStatus::Active || $this->isSyntheticVehicleBlocked($vehicle)) {
             return redirect()->route('booking.airport-pickup.vehicles')
                 ->with('error', 'Selected vehicle is not eligible for Airport Pickup.');
         }
@@ -238,6 +265,7 @@ class AirportPickupBookingController extends Controller
             start: $startsAt,
             end: $endsAt,
             service: ServiceType::AirportPickup,
+            sessionId: $request->session()->getId(),
         );
 
         // Store checkout state in session
@@ -250,6 +278,18 @@ class AirportPickupBookingController extends Controller
         ]);
 
         return redirect()->route('booking.airport-pickup.contact');
+    }
+
+    public function releaseHold(Request $request): RedirectResponse
+    {
+        return $this->releaseSessionHold(
+            request: $request,
+            availabilityService: $this->availabilityService,
+            holdSessionKey: 'airport_pickup_hold',
+            criteriaSessionKey: 'airport_pickup_criteria',
+            vehiclesRoute: 'booking.airport-pickup.vehicles',
+            createRoute: 'booking.airport-pickup',
+        );
     }
 
     public function contact(Request $request): Response|RedirectResponse

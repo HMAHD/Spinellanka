@@ -32,7 +32,7 @@ class RentPolicyResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasPermissionTo(Permission::ConfigManage->value) ?? false;
+        return auth()->user()?->can(Permission::ConfigManage->value) ?? false;
     }
 
     public static function form(Schema $schema): Schema

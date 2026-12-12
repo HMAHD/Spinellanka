@@ -5,10 +5,14 @@ declare(strict_types=1);
 use App\Domain\Availability\Enums\HoldStatus;
 use App\Domain\Availability\Enums\ScheduleBlockKind;
 use App\Domain\Availability\Services\AvailabilityService;
+use App\Domain\Booking\DTOs\RideCriteria;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Catalog\Enums\DriverStatus;
 use App\Domain\Catalog\Enums\VehicleStatus;
+use App\Domain\Location\Contracts\RouteEstimateContract;
+use App\Domain\Location\DTOs\LocationCoordinate;
+use App\Domain\Location\DTOs\RouteEstimateResult;
 use App\Domain\Pricing\Enums\PricingComponentType;
 use App\Domain\Pricing\Enums\PricingUnit;
 use App\Models\Booking;
@@ -341,4 +345,96 @@ test('it degrades transparently to Custom Quote when pricing rule has no waiting
     $response = $this->get(route('booking.ride.vehicles'));
     $response->assertOk()
         ->assertSee('Custom Route Quote');
+});
+
+test('it resolves coordinates, outbound/return route metrics, and route_map_data authoritatively on search and ignores client metrics', function (): void {
+    $pickupDate = Carbon::now('Asia/Colombo')->addDays(2)->format('Y-m-d');
+    $returnDate = Carbon::now('Asia/Colombo')->addDays(3)->format('Y-m-d');
+
+    $mockEstimate = Mockery::mock(RouteEstimateContract::class);
+    // Return must receive reversed stops order!
+    $mockEstimate->shouldReceive('estimateRoute')
+        ->once()
+        ->withArgs(function (LocationCoordinate $o, LocationCoordinate $d, array $wp): bool {
+            return abs($o->latitude - 6.9344) < 0.001
+                && count($wp) === 1
+                && abs($wp[0]->latitude - 7.2906) < 0.001
+                && abs($d->latitude - 6.0329) < 0.001;
+        })
+        ->andReturn(new RouteEstimateResult(215.4, 240.0, ['provider' => 'google_routes_v2'], 'encoded_out_123'));
+
+    $mockEstimate->shouldReceive('estimateRoute')
+        ->once()
+        ->withArgs(function (LocationCoordinate $o, LocationCoordinate $d, array $wp): bool {
+            return abs($o->latitude - 6.0329) < 0.001
+                && count($wp) === 1
+                && abs($wp[0]->latitude - 7.2906) < 0.001
+                && abs($d->latitude - 6.9344) < 0.001;
+        })
+        ->andReturn(new RouteEstimateResult(220.8, 250.0, ['provider' => 'google_routes_v2'], 'encoded_ret_456'));
+
+    $this->app->instance(RouteEstimateContract::class, $mockEstimate);
+
+    $response = $this->post(route('booking.ride.search'), [
+        'origin_text' => 'Colombo Fort',
+        'origin_place_id' => 'colombo_fort',
+        'destination_text' => 'Galle Fort',
+        'destination_place_id' => 'galle_fort',
+        'pickup_date' => $pickupDate,
+        'pickup_time' => '09:00',
+        'passenger_count' => 2,
+        'luggage_count' => 2,
+        'stops' => [
+            ['location_text' => 'Kandy Temple', 'place_id' => 'kandy_city', 'waiting_minutes' => 30],
+        ],
+        'has_return' => 1,
+        'return_date' => $returnDate,
+        'return_time' => '09:00',
+        // Bogus client-supplied metrics/provider fields must be ignored completely:
+        'outbound_distance_km' => 1.0,
+        'outbound_duration_minutes' => 5,
+        'route_map_data' => ['provider' => 'hacked'],
+    ]);
+
+    $response->assertRedirect(route('booking.ride.vehicles'));
+
+    /** @var RideCriteria|null $criteria */
+    $criteria = session('ride_criteria');
+    expect($criteria)->not->toBeNull()
+        ->and($criteria?->originLat)->toEqualWithDelta(6.9344, 0.001)
+        ->and($criteria?->destinationLat)->toEqualWithDelta(6.0329, 0.001)
+        ->and($criteria?->stops[0]->latitude)->toEqualWithDelta(7.2906, 0.001)
+        ->and($criteria?->outboundDistanceKm)->toBe(215.4)
+        ->and($criteria?->outboundDurationMinutes)->toBe(240)
+        ->and($criteria?->returnDistanceKm)->toBe(220.8)
+        ->and($criteria?->returnDurationMinutes)->toBe(250)
+        ->and($criteria?->routeMapData['provider'] ?? null)->toBe('google_routes_v2')
+        ->and($criteria?->routeMapData['outbound']['encoded_polyline'] ?? null)->toBe('encoded_out_123')
+        ->and($criteria?->routeMapData['return']['encoded_polyline'] ?? null)->toBe('encoded_ret_456');
+});
+
+test('ride search preserves free-text criteria with default duration when provider fails', function (): void {
+    $pickupDate = Carbon::now('Asia/Colombo')->addDays(2)->format('Y-m-d');
+
+    $failingEstimate = Mockery::mock(RouteEstimateContract::class);
+    $failingEstimate->shouldReceive('estimateRoute')->andReturn(null);
+    $this->app->instance(RouteEstimateContract::class, $failingEstimate);
+
+    $this->post(route('booking.ride.search'), [
+        'origin_text' => 'Colombo Fort',
+        'origin_place_id' => 'colombo_fort',
+        'destination_text' => 'Galle Fort',
+        'destination_place_id' => 'galle_fort',
+        'pickup_date' => $pickupDate,
+        'pickup_time' => '09:00',
+        'passenger_count' => 2,
+        'luggage_count' => 2,
+    ])->assertRedirect(route('booking.ride.vehicles'));
+
+    /** @var RideCriteria|null $criteria */
+    $criteria = session('ride_criteria');
+    expect($criteria)->not->toBeNull()
+        ->and($criteria?->outboundDistanceKm)->toBeNull()
+        ->and($criteria?->outboundDurationMinutes)->toBe((int) config('booking.ride.default_trip_duration_minutes', 180))
+        ->and($criteria?->routeMapData)->toBeNull();
 });

@@ -36,6 +36,8 @@ final class RideCriteria
         public readonly ?int $returnDurationMinutes = null,
         public readonly ?string $specialInstructions = null,
         public readonly array $extraIds = [],
+        /** @var array<string, mixed>|null */
+        public readonly ?array $routeMapData = null,
     ) {}
 
     public function totalWaitingMinutes(): int

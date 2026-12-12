@@ -13,5 +13,6 @@ final class RouteEstimateResult
         public readonly float $distanceKm,
         public readonly float $durationMinutes,
         public readonly array $metadata = [],
+        public readonly ?string $encodedPolyline = null,
     ) {}
 }

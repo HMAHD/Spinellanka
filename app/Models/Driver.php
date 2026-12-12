@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Domain\Catalog\Enums\DriverStatus;
 use Carbon\Carbon;
 use Database\Factories\DriverFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -108,5 +109,24 @@ class Driver extends Model
     public function driverAccessTokens(): HasMany
     {
         return $this->hasMany(DriverAccessToken::class);
+    }
+
+    public function isSyntheticStagingRecord(): bool
+    {
+        return str_starts_with((string) $this->full_name, 'SYNTH-')
+            || str_starts_with((string) $this->public_name, 'Synthetic');
+    }
+
+    /**
+     * Exclude synthetic staging chauffeur records whenever running in production.
+     *
+     * @param  Builder<Driver>  $query
+     */
+    public function scopeExcludeSyntheticInProduction(Builder $query): void
+    {
+        if (app()->isProduction()) {
+            $query->where('full_name', 'not like', 'SYNTH-%')
+                ->where('public_name', 'not like', 'Synthetic%');
+        }
     }
 }

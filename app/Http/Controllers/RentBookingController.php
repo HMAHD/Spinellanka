@@ -16,6 +16,7 @@ use App\Domain\Catalog\Enums\VehicleStatus;
 use App\Domain\Pricing\DTOs\EstimateRequestData;
 use App\Domain\Pricing\Services\EstimateService;
 use App\Domain\Pricing\Services\PricingService;
+use App\Http\Controllers\Concerns\ManagesBookingHoldSession;
 use App\Models\Estimate;
 use App\Models\RentPolicy;
 use App\Models\Vehicle;
@@ -27,6 +28,8 @@ use InvalidArgumentException;
 
 class RentBookingController extends Controller
 {
+    use ManagesBookingHoldSession;
+
     public function __construct(
         protected RentSuitabilityService $suitabilityService,
         protected RentDurationCalculator $durationCalculator,
@@ -62,6 +65,62 @@ class RentBookingController extends Controller
                 hasIdp: (bool) ($dealPreset['has_idp'] ?? false),
                 durationDays: $durationDays,
             );
+        } elseif ($criteria === null) {
+            $rawPickupTime = $request->query('pickup_time');
+            $rawReturnTime = $request->query('return_time');
+            $safePickupTime = is_string($rawPickupTime) && preg_match('/^\d{2}:\d{2}$/', $rawPickupTime) ? $rawPickupTime : '10:00';
+            $safeReturnTime = is_string($rawReturnTime) && preg_match('/^\d{2}:\d{2}$/', $rawReturnTime) ? $rawReturnTime : '10:00';
+            $queryPickup = $this->parseSafeColomboDate($request->query('pickup_date'), $safePickupTime);
+            $queryReturn = $this->parseSafeColomboDate($request->query('return_date'), $safeReturnTime);
+            $queryLocType = $this->sanitizeQueryText($request->query('pickup_location_type'), 24);
+            $safeLocType = in_array($queryLocType, ['office', 'airport', 'hotel'], true) ? $queryLocType : 'office';
+            $queryLocText = $this->sanitizeQueryText($request->query('pickup_location_text') ?? $request->query('pickup_location'), 250);
+            $queryPax = $request->query('passenger_count');
+            $queryBags = $request->query('luggage_count');
+
+            if (
+                $queryPickup !== null
+                || $queryReturn !== null
+                || $queryLocType !== null
+                || $queryLocText !== null
+                || $rawPickupTime !== null
+                || $rawReturnTime !== null
+                || $queryPax !== null
+                || $queryBags !== null
+            ) {
+                $startDt = $queryPickup ?? Carbon::now('Asia/Colombo')->addDays(2)->setTime(
+                    (int) substr($safePickupTime, 0, 2),
+                    (int) substr($safePickupTime, 3, 2)
+                );
+                $endDt = ($queryReturn !== null && $queryReturn->gt($startDt)) ? $queryReturn : (clone $startDt)->addDays(3);
+                $defaultLocText = match ($safeLocType) {
+                    'airport' => 'Bandaranaike International Airport (CMB), Katunayake',
+                    'hotel' => 'Colombo District Hotel Delivery',
+                    default => 'Spinellanka Head Office, Colombo 03',
+                };
+                $notes = [];
+                if (is_numeric($queryPax)) {
+                    $notes[] = 'Passengers: '.max(1, min(10, (int) $queryPax));
+                }
+                if (is_numeric($queryBags)) {
+                    $notes[] = 'Luggage: '.max(0, min(10, (int) $queryBags)).' suitcases';
+                }
+
+                $criteria = new RentCriteria(
+                    pickupDateTime: $startDt,
+                    returnDateTime: $endDt,
+                    pickupLocationType: $safeLocType,
+                    pickupLocationText: $queryLocText ?? $defaultLocText,
+                    returnLocationType: $safeLocType,
+                    returnLocationText: $queryLocText ?? $defaultLocText,
+                    driverAge: 30,
+                    driverLicenceCountry: 'LK',
+                    driverLicenceYears: 5,
+                    hasIdp: true,
+                    durationDays: max(1, (int) $startDt->diffInDays($endDt)),
+                    specialInstructions: $notes !== [] ? implode(' · ', $notes) : null,
+                );
+            }
         }
 
         $policy = RentPolicy::current();
@@ -206,7 +265,7 @@ class RentBookingController extends Controller
             ->where('status', VehicleStatus::Active)
             ->first();
 
-        if (! $vehicle) {
+        if (! $vehicle || $this->isSyntheticVehicleBlocked($vehicle)) {
             return redirect()->back()->with('error', 'The selected vehicle is not eligible or active for self-drive hire.');
         }
 
@@ -273,6 +332,19 @@ class RentBookingController extends Controller
 
             return redirect()->back()->with('error', 'Unable to secure vehicle reservation hold. Please try again.');
         }
+    }
+
+    public function releaseHold(Request $request): RedirectResponse
+    {
+        return $this->releaseSessionHold(
+            request: $request,
+            availabilityService: $this->availabilityService,
+            holdSessionKey: 'rent_hold',
+            criteriaSessionKey: 'rent_criteria',
+            vehiclesRoute: 'booking.rent.vehicles',
+            createRoute: 'booking.rent',
+            extraForgetKeys: ['rent_estimate_reference'],
+        );
     }
 
     public function contact(Request $request): Response|RedirectResponse

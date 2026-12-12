@@ -8,6 +8,7 @@ use App\Domain\Payment\Contracts\HostedPaymentGatewayInterface;
 use App\Domain\Payment\DTOs\CheckoutSession;
 use App\Domain\Payment\DTOs\PaymentVerificationResult;
 use App\Domain\Payment\Exceptions\PaymentGatewayMisconfiguredException;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Models\Booking;
 use App\Models\PaymentTransaction;
 use App\Models\Proposal;
@@ -26,9 +27,10 @@ class PayHereHostedPaymentGateway implements HostedPaymentGatewayInterface
             throw new PaymentGatewayMisconfiguredException('PayHere gateway credentials (merchant_id / merchant_secret) are not configured.');
         }
 
-        $merchantId = (string) config('services.payhere.merchant_id');
-        $merchantSecret = (string) config('services.payhere.merchant_secret');
-        $isSandbox = (bool) config('services.payhere.sandbox', true);
+        $runtime = app(RuntimeProviderConfig::class);
+        $merchantId = (string) $runtime->payhereMerchantId();
+        $merchantSecret = (string) $runtime->payhereMerchantSecret();
+        $isSandbox = $runtime->payhereSandbox();
 
         $checkoutUrl = $isSandbox
             ? 'https://sandbox.payhere.lk/pay/checkout'
@@ -89,7 +91,9 @@ class PayHereHostedPaymentGateway implements HostedPaymentGatewayInterface
 
     public function isConfigured(): bool
     {
-        return ! empty(config('services.payhere.merchant_id')) && ! empty(config('services.payhere.merchant_secret'));
+        $runtime = app(RuntimeProviderConfig::class);
+
+        return ! empty($runtime->payhereMerchantId()) && ! empty($runtime->payhereMerchantSecret());
     }
 
     public function identifier(): string

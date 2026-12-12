@@ -4,6 +4,7 @@ use App\Domain\Catalog\Enums\VehicleStatus;
 use App\Domain\Catalog\Enums\VehicleType;
 use App\Domain\Catalog\Services\VehicleService;
 use App\Domain\Identity\Role;
+use App\Filament\Resources\Catalog\Vehicles\Pages\ListVehicles;
 use App\Models\Driver;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -157,4 +158,30 @@ test('cannot delete vehicle if driver assignments exist', function (): void {
     ]);
 
     expect($this->owner->can('delete', $vehicle))->toBeFalse();
+});
+
+test('vehicle table exposes essential unit and eligibility columns while collapsing secondary specs', function (): void {
+    $active = Vehicle::factory()->create([
+        'public_name' => 'Colombo Hybrid Sedan',
+        'license_plate' => 'WP-VEH-505',
+        'status' => VehicleStatus::Active,
+        'eligible_for_ride' => true,
+    ]);
+    $maintenance = Vehicle::factory()->create([
+        'public_name' => 'Maintenance Van',
+        'license_plate' => 'WP-VEH-506',
+        'status' => VehicleStatus::Maintenance,
+    ]);
+
+    Livewire\Livewire::actingAs($this->owner)
+        ->test(ListVehicles::class)
+        ->assertTableColumnVisible('public_name')
+        ->assertTableColumnVisible('license_plate')
+        ->assertTableColumnVisible('eligible_services')
+        ->assertTableColumnVisible('status')
+        ->assertCanNotRenderTableColumn('turnaround_buffer_minutes')
+        ->assertCanNotRenderTableColumn('internal_fleet_id')
+        ->filterTable('status', VehicleStatus::Active->value)
+        ->assertCanSeeTableRecords([$active])
+        ->assertCanNotSeeTableRecords([$maintenance]);
 });

@@ -32,6 +32,8 @@ class ReviewService
             ->where('status', ReviewStatus::Published)
             ->where('is_featured', true)
             ->whereNotNull('review_text')
+            ->excludeSyntheticInProduction()
+            ->orderBy('display_order')
             ->orderByDesc('rating')
             ->orderByDesc('id')
             ->limit($limit)
@@ -48,13 +50,15 @@ class ReviewService
         $query = Review::query()
             ->with(['booking'])
             ->where('status', ReviewStatus::Published)
-            ->whereNotNull('review_text');
+            ->whereNotNull('review_text')
+            ->excludeSyntheticInProduction();
 
         if ($serviceType !== null) {
             $query->where('service_type', $serviceType->value);
         }
 
-        return $query->orderByDesc('id')
+        return $query->orderBy('display_order')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get();
     }
@@ -147,6 +151,49 @@ class ReviewService
                 'status' => $status->value,
                 'is_featured' => $isFeatured,
                 'moderator_id' => $moderator?->id,
+            ],
+            auditable: $review,
+            actorType: $moderator ? 'staff' : 'system'
+        );
+
+        return $review;
+    }
+
+    public function verifyReview(Review $review, bool $verified, ?User $moderator = null): Review
+    {
+        $review->update([
+            'verified_trip' => $verified,
+            'moderated_by_user_id' => $moderator?->id,
+            'moderated_at' => Carbon::now('Asia/Colombo'),
+        ]);
+
+        $this->auditService->record(
+            action: 'review.verified_updated',
+            actor: $moderator,
+            summary: "Review #{$review->id} marked ".($verified ? 'verified' : 'unverified'),
+            metadata: [
+                'review_id' => $review->id,
+                'verified_trip' => $verified,
+            ],
+            auditable: $review,
+            actorType: $moderator ? 'staff' : 'system'
+        );
+
+        return $review;
+    }
+
+    public function updateDisplayOrder(Review $review, int $displayOrder, ?User $moderator = null): Review
+    {
+        $order = max(0, $displayOrder);
+        $review->update(['display_order' => $order]);
+
+        $this->auditService->record(
+            action: 'review.reordered',
+            actor: $moderator,
+            summary: "Review #{$review->id} display order updated to {$order}",
+            metadata: [
+                'review_id' => $review->id,
+                'display_order' => $order,
             ],
             auditable: $review,
             actorType: $moderator ? 'staff' : 'system'

@@ -4,6 +4,32 @@
 @section('meta_description', e($deal->summary))
 
 @section('content')
+@php
+  $dealPayload = is_array($deal->preset_payload) ? $deal->preset_payload : [];
+  $detailSlotKey = is_string($dealPayload['media_slot'] ?? null) ? $dealPayload['media_slot'] : null;
+  $detailSlotMedia = $detailSlotKey ? ($brandMedia[$detailSlotKey] ?? null) : null;
+  $detailDefaultSlot = $brandMedia['deal.default_'.$deal->service_type->value] ?? null;
+  $detailPictureSlot = null;
+
+  if ($deal->isMediaApproved() && $deal->image_path) {
+    $detailImage = asset(ltrim((string) $deal->image_path, '/'));
+  } elseif (empty($deal->image_path) && is_array($detailSlotMedia) && ($detailSlotMedia['exists'] ?? false)) {
+    $detailImage = $detailSlotMedia['url'];
+    $detailPictureSlot = $detailSlotMedia;
+  } elseif (empty($deal->image_path) && is_array($detailDefaultSlot) && ($detailDefaultSlot['exists'] ?? false)) {
+    $detailImage = $detailDefaultSlot['url'];
+    $detailPictureSlot = $detailDefaultSlot;
+  } else {
+    $detailImage = null;
+  }
+  $detailAlt = $deal->image_alt ?: ($detailPictureSlot['alt'] ?? $deal->title);
+  $isDemoDeal = ! app()->isProduction() && $deal->isSyntheticStagingRecord();
+  $isSampleDeal = $deal->isSampleUnverified();
+  $activePromo = ($deal->promotion && $deal->promotion->isActive() && ! (app()->isProduction() && $deal->promotion->isSyntheticStagingRecord()))
+    ? $deal->promotion
+    : null;
+@endphp
+
 <main id="main-content" class="content-page deal-detail-page">
   <div class="content-stage">
     <nav class="breadcrumb-nav" aria-label="Breadcrumb">
@@ -12,47 +38,59 @@
       <span aria-current="page">{{ $deal->title }}</span>
     </nav>
 
-    <header class="content-hero deal-header">
-          <div class="deal-badges">
-            <span class="service-tag">{{ $deal->service_type->label() }}</span>
+    <div class="deal-detail-layout">
+      <article class="deal-main-article">
+        <header class="deal-header">
+          <div class="badge-row">
+            <span class="badge badge-service">{{ $deal->service_type->label() }}</span>
             @if($deal->is_featured)
-              <span class="featured-tag">Featured</span>
+              <span class="badge badge-saving">Featured</span>
             @endif
-            @if($deal->promotion)
-              <span class="promotion-tag">Promotion Included ({{ $deal->promotion->name }})</span>
+            @if($activePromo)
+              <span class="badge badge-saving">Promotion Included ({{ $activePromo->name }})</span>
+            @endif
+            @if($isDemoDeal)
+              <span class="badge badge-demo">Demo</span>
+            @endif
+            @if($isSampleDeal)
+              <span class="badge badge-sample">Sample</span>
             @endif
           </div>
           <h1 id="page-title" tabindex="-1">{{ $deal->title }}</h1>
           <p class="deal-summary">{{ $deal->summary }}</p>
         </header>
 
-    <div class="deal-detail-layout">
-      <!-- Left Column: Deal Information -->
-      <article class="deal-main-article">
-
-
-        @php
-          $detailArtwork = [
-            'airport_pickup' => asset('images/deal-airport-pickup.webp'),
-            'airport_transfer' => asset('images/deal-airport-transfer.webp'),
-            'ride' => asset('images/deal-ride.webp'),
-            'rent' => asset('images/deal-rent.webp'),
-          ];
-          $detailImage = ($deal->isMediaApproved() && $deal->image_path)
-            ? $deal->image_path
-            : (empty($deal->image_path) ? ($detailArtwork[$deal->service_type->value] ?? null) : null);
-        @endphp
         @if($detailImage)
           <figure class="deal-featured-media">
-            <img src="{{ $detailImage }}"
-                 alt="{{ $deal->image_alt ?? $deal->title }}"
-                 class="deal-full-image"
-                 fetchpriority="high"
-                 decoding="async"
-                 width="1200"
-                 height="675">
+            @if($detailPictureSlot)
+              <picture>
+                @if(! empty($detailPictureSlot['avif_srcset']))
+                  <source type="image/avif" srcset="{{ $detailPictureSlot['avif_srcset'] }}" sizes="(min-width: 64rem) 62vw, 100vw">
+                @endif
+                @if(! empty($detailPictureSlot['webp_srcset']))
+                  <source type="image/webp" srcset="{{ $detailPictureSlot['webp_srcset'] }}" sizes="(min-width: 64rem) 62vw, 100vw">
+                @endif
+                <img src="{{ $detailImage }}"
+                     alt="{{ $detailAlt }}"
+                     class="deal-full-image"
+                     fetchpriority="high"
+                     decoding="async"
+                     width="{{ $detailPictureSlot['width'] ?? 1200 }}"
+                     height="{{ $detailPictureSlot['height'] ?? 675 }}">
+              </picture>
+            @else
+              <img src="{{ $detailImage }}"
+                   alt="{{ $detailAlt }}"
+                   class="deal-full-image"
+                   fetchpriority="high"
+                   decoding="async"
+                   width="1200"
+                   height="675">
+            @endif
             @if($deal->isMediaApproved() && $deal->image_source)
               <figcaption class="media-caption">Photo: {{ $deal->image_source }}</figcaption>
+            @elseif($detailSlotMedia && ($detailSlotMedia['exists'] ?? false))
+              <figcaption class="media-caption">Illustrative service scene for Sri Lanka corridor review; exact fleet unit confirmed on availability search.</figcaption>
             @endif
           </figure>
         @endif
@@ -83,7 +121,7 @@
               @if(!empty($deal->preset_payload['airport']))
                 <div>
                   <dt>Airport Gateway</dt>
-                  <dd>{{ $deal->preset_payload['airport'] }} (Bandaranaike International Airport)</dd>
+                  <dd>{{ $deal->preset_payload['airport'] }}</dd>
                 </div>
               @endif
               @if(!empty($deal->preset_payload['duration_days']))
@@ -105,19 +143,18 @@
         <section class="deal-commitments-section" aria-labelledby="commitments-heading">
           <h2 id="commitments-heading">Our Service Standards</h2>
           <ul class="commitments-list">
-            <li><strong>Exact vehicle:</strong> Choose one specific available vehicle before submitting a request.</li>
-            <li><strong>Clear estimate:</strong> Review an itemized estimate and approximate LKR amount before submission.</li>
-            <li><strong>15-Minute Checkout Hold:</strong> Your selected vehicle is reserved exclusively for you during checkout.</li>
-            <li><strong>Staff confirmation:</strong> Your request remains pending until the operations team confirms it.</li>
+            <li><strong>Exact Vehicle Selection:</strong> You compare and request one exact physical vehicle, not a generic vehicle class.</li>
+            <li><strong>Itemized Transparent Estimates:</strong> Server-resolved USD itemized estimates with approximate LKR basis when configured.</li>
+            <li><strong>15-Minute Checkout Hold:</strong> Your selected vehicle is held temporarily while you submit traveller details, with explicit release anytime.</li>
+            <li><strong>Flight Details Context:</strong> Flight numbers are recorded for staff coordination; no live automated flight radar tracking is assumed.</li>
           </ul>
         </section>
       </article>
 
-      <!-- Right Column: Booking Configuration Card -->
       <aside class="deal-booking-sidebar">
         <div class="booking-preset-card">
           <h2 class="sidebar-title">Book This Package</h2>
-          <p class="sidebar-desc">Select your intended travel date to proceed into our service desk with this preset pre-loaded.</p>
+          <p class="sidebar-desc">Select your intended travel date in Asia/Colombo time to proceed into our verified service desk with this preset loaded.</p>
 
           @if($errors->any())
             <div class="alert alert-error" role="alert">
@@ -132,12 +169,12 @@
 
             <div class="form-group">
               <label for="travel_date">Travel Date <span class="required">*</span></label>
-              <input type="date" 
-                     id="travel_date" 
-                     name="travel_date" 
-                     value="{{ old('travel_date', now('Asia/Colombo')->addDays(2)->format('Y-m-d')) }}" 
-                     min="{{ now('Asia/Colombo')->format('Y-m-d') }}" 
-                     required 
+              <input type="date"
+                     id="travel_date"
+                     name="travel_date"
+                     value="{{ old('travel_date', now('Asia/Colombo')->addDays(2)->format('Y-m-d')) }}"
+                     min="{{ now('Asia/Colombo')->format('Y-m-d') }}"
+                     required
                      class="form-input @error('travel_date') is-invalid @enderror">
               @error('travel_date')
                 <span class="form-error">{{ $message }}</span>
@@ -146,10 +183,10 @@
 
             <div class="form-group">
               <label for="travel_time">Preferred Departure Time</label>
-              <input type="time" 
-                     id="travel_time" 
-                     name="travel_time" 
-                     value="{{ old('travel_time', '10:00') }}" 
+              <input type="time"
+                     id="travel_time"
+                     name="travel_time"
+                     value="{{ old('travel_time', '10:00') }}"
                      class="form-input @error('travel_time') is-invalid @enderror">
               @error('travel_time')
                 <span class="form-error">{{ $message }}</span>
@@ -161,20 +198,20 @@
                 <span>Service Type:</span>
                 <strong>{{ $deal->service_type->label() }}</strong>
               </div>
-              @if($deal->promotion)
+              @if($activePromo)
                 <div class="summary-line promo-highlight">
                   <span>Linked Promotion:</span>
-                  <strong>{{ $deal->promotion->name }}</strong>
+                  <strong>{{ $activePromo->name }}</strong>
                 </div>
               @endif
             </div>
 
-            <button type="submit" class="primary-action deal-book-submit">
-              Continue to Vehicle Selection &rsaquo;
+            <button type="submit" class="button deal-book-submit">
+              Check Available Vehicles &rsaquo;
             </button>
 
             <p class="sidebar-footnote">
-              Non-authoritative handoff. Live availability check, exact fleet vehicle selection, and checkout hold occur in the next step.
+              Every request stays pending until staff confirmation. Live availability, exact unit selection, and 15-minute checkout hold occur in the next step.
             </p>
           </form>
         </div>
@@ -183,4 +220,3 @@
   </div>
 </main>
 @endsection
-

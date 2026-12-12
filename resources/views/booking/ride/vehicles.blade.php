@@ -23,40 +23,32 @@
       </ol>
     </div>
 
-    <!-- Criteria Summary Banner -->
-    <section class="criteria-summary-banner" aria-label="Selected journey itinerary criteria">
-      <div class="criteria-summary-content">
-        <div class="summary-pill">
-          <span class="pill-label">Origin</span>
-          <span class="pill-value">{{ Str::limit($criteria->originText, 25) }}</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Destination</span>
-          <span class="pill-value">{{ Str::limit($criteria->destinationText, 25) }}</span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Pickup Time</span>
-          <span class="pill-value">{{ $criteria->pickupTime->format('D, d M Y @ H:i') }} <small>(Asia/Colombo)</small></span>
-        </div>
-        <div class="summary-pill">
-          <span class="pill-label">Party</span>
-          <span class="pill-value">{{ $criteria->passengerCount }} Pass &bull; {{ $criteria->luggageCount }} Bags</span>
-        </div>
-        @if(!empty($criteria->stops))
-          <div class="summary-pill">
-            <span class="pill-label">Stops</span>
-            <span class="pill-value">{{ count($criteria->stops) }} en-route ({{ $criteria->totalWaitingMinutes() }} min wait)</span>
-          </div>
-        @endif
-        @if($criteria->hasReturn)
-          <div class="summary-pill">
-            <span class="pill-label">Return Leg</span>
-            <span class="pill-value">{{ $criteria->returnPickupTime?->format('D, d M @ H:i') }}</span>
-          </div>
-        @endif
+    @php
+      $ridePills = [
+        ['label' => 'Origin', 'value' => Str::limit($criteria->originText, 25)],
+        ['label' => 'Destination', 'value' => Str::limit($criteria->destinationText, 25)],
+        ['label' => 'Pickup Time', 'value' => $criteria->pickupTime->format('D, d M Y @ H:i') . ' (Asia/Colombo)'],
+        ['label' => 'Party', 'value' => $criteria->passengerCount . ' Pass · ' . $criteria->luggageCount . ' Bags'],
+      ];
+      if (!empty($criteria->stops)) {
+        $ridePills[] = ['label' => 'Stops', 'value' => count($criteria->stops) . ' en-route (' . $criteria->totalWaitingMinutes() . ' min wait)'];
+      }
+      if ($criteria->hasReturn) {
+        $ridePills[] = ['label' => 'Return Leg', 'value' => (string) $criteria->returnPickupTime?->format('D, d M @ H:i')];
+      }
+    @endphp
+    @include('partials.modify-search-bar', [
+      'summaryLabel' => 'Selected journey itinerary criteria',
+      'pills' => $ridePills,
+      'editUrl' => route('booking.ride'),
+      'editLabel' => 'Edit journey criteria',
+    ])
+
+    @if(session('status'))
+      <div class="alert alert-success" role="status">
+        {{ session('status') }}
       </div>
-      <a href="{{ route('booking.ride') }}" class="edit-criteria-link">Edit journey criteria</a>
-    </section>
+    @endif
 
     @if(session('error'))
       <div class="alert alert-error" role="alert">

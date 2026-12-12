@@ -19,6 +19,7 @@
         "allo-font": "^1.0.3",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1.0",
+        "leaflet": "^1.9.4",
         "prettier": "^3.6.2",
         "prettier-plugin-tailwindcss": "^0.7.1",
         "tailwindcss": "^4.1.17",

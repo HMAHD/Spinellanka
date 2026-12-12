@@ -29,15 +29,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $currency
  * @property PromotionStatus $status
  * @property int $priority
+ * @property bool $is_sample
  * @property Carbon|null $starts_at
  * @property Carbon|null $ends_at
+ * @property Carbon|null $verified_at
  * @property int|null $created_by_user_id
  * @property int|null $updated_by_user_id
+ * @property int|null $verified_by_user_id
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Deal|null $deal
  * @property-read User|null $createdBy
  * @property-read User|null $updatedBy
+ * @property-read User|null $verifiedBy
  */
 class Promotion extends Model
 {
@@ -55,8 +59,10 @@ class Promotion extends Model
             'discount_value' => 'integer',
             'status' => PromotionStatus::class,
             'priority' => 'integer',
+            'is_sample' => 'boolean',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
@@ -92,6 +98,19 @@ class Promotion extends Model
         return $this->belongsTo(User::class, 'updated_by_user_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by_user_id');
+    }
+
+    public function isSampleUnverified(): bool
+    {
+        return (bool) $this->is_sample && $this->verified_at === null;
+    }
+
     public function isActive(): bool
     {
         $now = Carbon::now('Asia/Colombo');
@@ -124,5 +143,24 @@ class Promotion extends Model
             ->where(function (Builder $q) use ($now): void {
                 $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
             });
+    }
+
+    public function isSyntheticStagingRecord(): bool
+    {
+        return $this->code !== null && str_starts_with($this->code, 'SYNTH-');
+    }
+
+    /**
+     * Exclude synthetic staging promotions whenever running in production.
+     *
+     * @param  Builder<Promotion>  $query
+     */
+    public function scopeExcludeSyntheticInProduction(Builder $query): void
+    {
+        if (app()->isProduction()) {
+            $query->where(function (Builder $q): void {
+                $q->whereNull('code')->orWhere('code', 'not like', 'SYNTH-%');
+            });
+        }
     }
 }

@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Operations\Bookings\RelationManagers;
 
 use App\Domain\Booking\Enums\ProposalStatus;
 use App\Domain\Booking\Services\ProposalService;
+use App\Domain\Identity\Permission;
 use App\Models\Booking;
 use App\Models\Proposal;
 use Filament\Actions\Action;
@@ -15,12 +16,20 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
 
 class ProposalsRelationManager extends RelationManager
 {
     protected static string $relationship = 'proposals';
 
     protected static ?string $title = 'Versioned Proposals';
+
+    protected static bool $isLazy = false;
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return auth()->user()?->can(Permission::BookingView->value) ?? false;
+    }
 
     public function table(Table $table): Table
     {

@@ -62,6 +62,9 @@ class ExchangeRateService
         $asOf = ($asOf ?? Carbon::now('Asia/Colombo'))->setTimezone('Asia/Colombo');
 
         return ExchangeRateBasis::query()
+            ->when(app()->isProduction(), function ($query): void {
+                $query->where('source_note', 'not like', 'SYNTHETIC%');
+            })
             ->where('effective_at', '<=', $asOf)
             ->orderByDesc('effective_at')
             ->orderByDesc('id')

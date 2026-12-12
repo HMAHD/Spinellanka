@@ -6,14 +6,16 @@ namespace App\Domain\Payment\Adapters;
 
 use App\Domain\Payment\Contracts\PaymentWebhookVerifierInterface;
 use App\Domain\Payment\DTOs\PaymentVerificationResult;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use Illuminate\Http\Request;
 
 class PayHereWebhookVerifier implements PaymentWebhookVerifierInterface
 {
     public function verify(Request $request): PaymentVerificationResult
     {
-        $merchantSecret = (string) config('services.payhere.merchant_secret');
-        $configuredMerchantId = (string) config('services.payhere.merchant_id');
+        $runtime = app(RuntimeProviderConfig::class);
+        $merchantSecret = (string) $runtime->payhereMerchantSecret();
+        $configuredMerchantId = (string) $runtime->payhereMerchantId();
 
         $merchantId = (string) $request->input('merchant_id', '');
         $orderId = (string) $request->input('order_id', '');
