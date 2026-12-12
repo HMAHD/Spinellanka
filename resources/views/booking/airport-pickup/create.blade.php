@@ -2,6 +2,7 @@
 
 @section('title', 'Book Airport Pickup — Spinellanka')
 @section('meta_description', 'Reserve an advance airport pickup from Bandaranaike International Airport (CMB) with dedicated chauffeured meet-and-greet.')
+@section('referrer_policy', 'origin')
 
 @section('content')
 <main id="main-content" class="booking-page">
@@ -47,7 +48,7 @@
 
           <fieldset class="form-section">
             <legend class="section-title">Flight Arrival Information</legend>
-            <p class="section-desc">Our dispatch team tracks your flight number to adjust for arrival customs and baggage delays.</p>
+            <p class="section-desc">Our dispatch team reviews your incoming flight details and notes to plan arrivals coordination in Asia/Colombo time.</p>
 
             <div class="form-row">
               <div class="form-group">
@@ -87,7 +88,9 @@
 
             <div class="form-group">
               <label for="destination_text">Destination Hotel or Address <span class="required">*</span></label>
-              <input type="text" id="destination_text" name="destination_text" value="{{ old('destination_text', $homeDraft['destination_text'] ?? $criteria?->destinationText) }}" placeholder="e.g. Galle Face Hotel, Colombo 03 or Jetwing Lighthouse, Galle" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('destination_text') is-invalid @enderror" aria-describedby="dest-hint">
+              <div class="sl-autocomplete-wrap">
+                <input type="text" id="destination_text" name="destination_text" value="{{ old('destination_text', $homeDraft['destination_text'] ?? $criteria?->destinationText) }}" placeholder="e.g. Galle Face Hotel, Colombo 03 or Jetwing Lighthouse, Galle" required autocomplete="street-address" enterkeyhint="next" class="form-input @error('destination_text') is-invalid @enderror" aria-describedby="dest-hint">
+              </div>
               <small id="dest-hint" class="form-hint">Type your destination or select a known hub below. We preserve exact text and verify the route.</small>
               @error('destination_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
@@ -151,6 +154,31 @@
       </div>
 
       <aside class="booking-sidebar">
+        @include('partials.booking-route-map', [
+          'mode' => 'airport_pickup',
+          'allowPreview' => true,
+          'allowPinning' => false,
+          'initialPoints' => [
+            [
+              'label' => 'Bandaranaike International Airport (CMB)',
+              'place_id' => 'cmb_airport',
+              'latitude' => 7.1808,
+              'longitude' => 79.8841,
+            ],
+            [
+              'label' => old('destination_text', $homeDraft['destination_text'] ?? $criteria?->destinationText) ?: 'Drop-off destination',
+              'place_id' => old('place_id', $criteria?->placeId),
+              'latitude' => $criteria?->destinationLat,
+              'longitude' => $criteria?->destinationLng,
+            ],
+          ],
+          'steps' => [
+            'Arrival Terminal: Bandaranaike International Airport (CMB) · optional meet & greet',
+            'Transit: Direct chauffeured transfer in Asia/Colombo time',
+            'Drop-off: ' . (old('destination_text', $homeDraft['destination_text'] ?? $criteria?->destinationText) ?: 'Destination address to enter'),
+          ],
+        ])
+
         <div class="info-card">
           <h2>The Spinellanka Airport Standard</h2>
           <ul class="benefit-list">

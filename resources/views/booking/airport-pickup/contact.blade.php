@@ -23,14 +23,12 @@
       </ol>
     </div>
 
-    <!-- Active Hold Countdown Banner -->
-    <div class="hold-active-banner" role="status" aria-live="polite">
-      <div class="hold-indicator-dot" aria-hidden="true"></div>
-      <div class="hold-text">
-        <strong>Vehicle Hold Active:</strong> We have locked <strong>{{ $vehicle->make }} {{ $vehicle->model }} ({{ $vehicle->license_plate }})</strong> for 15 minutes.
-        Complete this form to submit your advance reservation before the hold expires.
-      </div>
-    </div>
+    @include('partials.hold-banner', [
+      'vehicle' => $vehicle,
+      'holdExpiresAt' => $holdExpiresAt,
+      'releaseRoute' => route('booking.airport-pickup.hold.release'),
+      'vehiclesRoute' => route('booking.airport-pickup.vehicles'),
+    ])
 
     @if($errors->any())
       <div class="alert alert-error" role="alert">
@@ -153,8 +151,8 @@
           </fieldset>
 
           <div class="submission-notice-box">
-            <h4>No Payment Charged Today</h4>
-            <p>Your reservation is submitted as <strong>Pending Under Review</strong>. Our flight dispatch team verifies driver schedule, tracks your incoming flight number, and confirms your booking via WhatsApp.</p>
+            <h4>No Payment Charged Today &bull; Pending Until Staff Confirmation</h4>
+            <p>Your reservation is submitted as <strong>Pending Under Review</strong>. Our dispatch team reviews your incoming flight details, verifies driver schedule, and confirms your booking.</p>
           </div>
 
           <div class="form-actions">
@@ -217,7 +215,7 @@
               </div>
               @if($estimate->approximate_lkr_amount_minor_units)
                 <p class="lkr-reference">Approx. LKR {{ number_format($estimate->approximate_lkr_amount_minor_units / 100, 0) }}*</p>
-                <small class="rate-basis-note">*Indicative conversion based on Central Bank reference rates.</small>
+                <small class="rate-basis-note">*Indicative LKR reference only. Final settlement amount is in USD.</small>
               @endif
             @else
               <div class="summary-total-row">
@@ -230,5 +228,6 @@
       </aside>
     </div>
   </div>
+  @include('partials.footer')
 </main>
 @endsection

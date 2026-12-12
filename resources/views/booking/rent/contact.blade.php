@@ -23,14 +23,12 @@
       </ol>
     </div>
 
-    <!-- Active Hold Countdown Banner -->
-    <div class="hold-active-banner" role="status" aria-live="polite">
-      <div class="hold-indicator-dot" aria-hidden="true"></div>
-      <div class="hold-text">
-        <strong>Vehicle Hold Active:</strong> We have locked <strong>{{ $vehicle->make }} {{ $vehicle->model }} ({{ $vehicle->license_plate }})</strong> for 15 minutes.
-        Complete this form to submit your advance reservation before the hold expires.
-      </div>
-    </div>
+    @include('partials.hold-banner', [
+      'vehicle' => $vehicle,
+      'holdExpiresAt' => $holdExpiresAt,
+      'releaseRoute' => route('booking.rent.hold.release'),
+      'vehiclesRoute' => route('booking.rent.vehicles'),
+    ])
 
     @if($errors->any())
       <div class="alert alert-error" role="alert">
@@ -222,12 +220,13 @@
           @endif
 
           <div class="payment-policy-note" style="margin-top: 1rem;">
-            <small><strong>No payment today:</strong> Advance request only. Payment and deposit pre-authorization are processed upon vehicle handover.</small>
+            <small><strong>No payment today &bull; Pending until staff confirmation:</strong> Advance request only. Original physical documents, payment, and deposit pre-authorization are processed upon vehicle handover (no file uploads required).</small>
           </div>
         </div>
       </aside>
     </div>
   </div>
+  @include('partials.footer')
 </main>
 @endsection
 

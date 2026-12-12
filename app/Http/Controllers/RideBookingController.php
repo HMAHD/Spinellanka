@@ -13,9 +13,12 @@ use App\Domain\Booking\Services\BookingSubmissionService;
 use App\Domain\Booking\Services\RideSuitabilityService;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Catalog\Enums\VehicleStatus;
+use App\Domain\Location\DTOs\RoutePreviewResult;
+use App\Domain\Location\Services\RoutePreviewService;
 use App\Domain\Pricing\DTOs\EstimateRequestData;
 use App\Domain\Pricing\Services\EstimateService;
 use App\Domain\Pricing\Services\PricingService;
+use App\Http\Controllers\Concerns\ManagesBookingHoldSession;
 use App\Models\Estimate;
 use App\Models\Vehicle;
 use Carbon\Carbon;
@@ -27,12 +30,15 @@ use InvalidArgumentException;
 
 class RideBookingController extends Controller
 {
+    use ManagesBookingHoldSession;
+
     public function __construct(
         protected RideSuitabilityService $suitabilityService,
         protected AvailabilityService $availabilityService,
         protected PricingService $pricingService,
         protected EstimateService $estimateService,
         protected BookingSubmissionService $submissionService,
+        protected RoutePreviewService $routePreviewService,
     ) {}
 
     public function create(Request $request): Response
@@ -56,6 +62,19 @@ class RideBookingController extends Controller
                 passengerCount: (int) ($dealPreset['passenger_count'] ?? 2),
                 luggageCount: (int) ($dealPreset['luggage_count'] ?? 2),
             );
+        } elseif ($criteria === null) {
+            $queryOrigin = $this->sanitizeQueryText($request->query('origin'));
+            $queryDest = $this->sanitizeQueryText($request->query('destination'));
+            $queryDate = $this->parseSafeColomboDate($request->query('date'), '09:00');
+            if ($queryOrigin !== null || $queryDest !== null || $queryDate !== null) {
+                $criteria = new RideCriteria(
+                    pickupTime: $queryDate ?? Carbon::now('Asia/Colombo')->addDay()->setTime(9, 0),
+                    originText: $queryOrigin ?? '',
+                    destinationText: $queryDest ?? '',
+                    passengerCount: 2,
+                    luggageCount: 2,
+                );
+            }
         }
 
         return response()->view('booking.ride.create', [
@@ -76,7 +95,13 @@ class RideBookingController extends Controller
 
         $validated = $request->validate([
             'origin_text' => ['required', 'string', 'max:500'],
+            'origin_place_id' => ['nullable', 'string', 'max:255'],
+            'origin_latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:origin_longitude'],
+            'origin_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:origin_latitude'],
             'destination_text' => ['required', 'string', 'max:500'],
+            'destination_place_id' => ['nullable', 'string', 'max:255'],
+            'destination_latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:destination_longitude'],
+            'destination_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:destination_latitude'],
             'pickup_date' => ['required', 'date_format:Y-m-d'],
             'pickup_time' => ['required', 'date_format:H:i'],
             'passenger_count' => ['required', 'integer', 'min:1', 'max:10'],
@@ -84,6 +109,9 @@ class RideBookingController extends Controller
             'stops' => ['nullable', 'array', 'max:10'],
             'stops.*.location_text' => ['required_with:stops', 'string', 'max:500'],
             'stops.*.waiting_minutes' => ['required_with:stops', 'integer', 'min:0', 'max:300'],
+            'stops.*.place_id' => ['nullable', 'string', 'max:255'],
+            'stops.*.latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:stops.*.longitude'],
+            'stops.*.longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:stops.*.latitude'],
             'has_return' => ['nullable', 'boolean'],
             'return_date' => ['required_if:has_return,1', 'nullable', 'date_format:Y-m-d'],
             'return_time' => ['required_if:has_return,1', 'nullable', 'date_format:H:i'],
@@ -107,10 +135,10 @@ class RideBookingController extends Controller
                 ->withErrors(['pickup_time' => "Minimum notice of {$minNoticeHours} hours required before pickup."]);
         }
 
-        // Validate cumulative planned waiting across all stops
+        // Validate cumulative planned waiting across all stops and collect route-affecting points
         $rawStops = $validated['stops'] ?? [];
         $totalWaitingMinutes = 0;
-        $stopsData = [];
+        $filteredStops = [];
         $order = 1;
 
         foreach ($rawStops as $s) {
@@ -121,11 +149,14 @@ class RideBookingController extends Controller
             $waiting = (int) ($s['waiting_minutes'] ?? 0);
             $totalWaitingMinutes += $waiting;
 
-            $stopsData[] = new RideStopData(
-                stopOrder: $order++,
-                locationText: $locationText,
-                plannedWaitingMinutes: $waiting,
-            );
+            $filteredStops[] = [
+                'order' => $order++,
+                'label' => $locationText,
+                'waiting_minutes' => $waiting,
+                'place_id' => isset($s['place_id']) && trim((string) $s['place_id']) !== '' ? trim((string) $s['place_id']) : null,
+                'latitude' => isset($s['latitude']) ? (float) $s['latitude'] : null,
+                'longitude' => isset($s['longitude']) ? (float) $s['longitude'] : null,
+            ];
         }
 
         $maxCumulativeWaiting = (int) config('booking.ride.max_cumulative_waiting_minutes', 480);
@@ -135,11 +166,77 @@ class RideBookingController extends Controller
                 ->withErrors(['stops' => "Cumulative planned stop waiting cannot exceed {$maxCumulativeWaiting} minutes (8 hours)."]);
         }
 
+        $hasReturn = $request->boolean('has_return');
+
+        $routePoints = [
+            [
+                'label' => trim($validated['origin_text']),
+                'place_id' => isset($validated['origin_place_id']) && trim((string) $validated['origin_place_id']) !== ''
+                    ? trim((string) $validated['origin_place_id'])
+                    : null,
+                'latitude' => isset($validated['origin_latitude']) ? (float) $validated['origin_latitude'] : null,
+                'longitude' => isset($validated['origin_longitude']) ? (float) $validated['origin_longitude'] : null,
+            ],
+        ];
+        foreach ($filteredStops as $stopItem) {
+            $routePoints[] = [
+                'label' => $stopItem['label'],
+                'place_id' => $stopItem['place_id'],
+                'latitude' => $stopItem['latitude'],
+                'longitude' => $stopItem['longitude'],
+            ];
+        }
+        $routePoints[] = [
+            'label' => trim($validated['destination_text']),
+            'place_id' => isset($validated['destination_place_id']) && trim((string) $validated['destination_place_id']) !== ''
+                ? trim((string) $validated['destination_place_id'])
+                : null,
+            'latitude' => isset($validated['destination_latitude']) ? (float) $validated['destination_latitude'] : null,
+            'longitude' => isset($validated['destination_longitude']) ? (float) $validated['destination_longitude'] : null,
+        ];
+
+        $fingerprint = $this->routePreviewService->fingerprint($routePoints, $hasReturn);
+        $sessionPreview = $request->session()->get('ride_route_preview');
+        $routePreview = null;
+
+        if (is_array($sessionPreview) && ($sessionPreview['fingerprint'] ?? null) === $fingerprint) {
+            $routePreview = RoutePreviewResult::fromSessionArray($sessionPreview);
+        }
+
+        if (! $routePreview instanceof RoutePreviewResult) {
+            $routePreview = $this->routePreviewService->resolve($routePoints, $hasReturn);
+            $request->session()->put('ride_route_preview', $routePreview->toSessionArray());
+        }
+
+        $resolvedOrigin = $routePreview->points[0] ?? null;
+        $resolvedDestination = $routePreview->points[count($routePoints) - 1] ?? null;
+
+        $stopsData = [];
+        foreach ($filteredStops as $idx => $stopItem) {
+            $resolvedStop = $routePreview->points[$idx + 1] ?? null;
+            $stopsData[] = new RideStopData(
+                stopOrder: $stopItem['order'],
+                locationText: $stopItem['label'],
+                plannedWaitingMinutes: $stopItem['waiting_minutes'],
+                latitude: is_array($resolvedStop) ? ($resolvedStop['latitude'] ?? null) : null,
+                longitude: is_array($resolvedStop) ? ($resolvedStop['longitude'] ?? null) : null,
+            );
+        }
+
         $defaultLegDuration = (int) config('booking.ride.default_trip_duration_minutes', 180);
-        $effectiveOutboundDuration = $defaultLegDuration + $totalWaitingMinutes;
+        $outboundDistanceKm = $routePreview->outbound?->distanceKm;
+        $outboundDurationMinutes = $routePreview->outbound !== null
+            ? (int) round($routePreview->outbound->durationMinutes)
+            : $defaultLegDuration;
+
+        $returnDistanceKm = $hasReturn ? $routePreview->return?->distanceKm : null;
+        $returnDurationMinutes = $hasReturn
+            ? ($routePreview->return !== null ? (int) round($routePreview->return->durationMinutes) : $defaultLegDuration)
+            : null;
+
+        $effectiveOutboundDuration = $outboundDurationMinutes + $totalWaitingMinutes;
         $outboundArrival = (clone $pickupDateTime)->addMinutes($effectiveOutboundDuration);
 
-        $hasReturn = $request->boolean('has_return');
         $returnDateTime = null;
 
         if ($hasReturn) {
@@ -189,9 +286,16 @@ class RideBookingController extends Controller
             stops: $stopsData,
             hasReturn: $hasReturn,
             returnPickupTime: $returnDateTime,
+            originLat: is_array($resolvedOrigin) ? ($resolvedOrigin['latitude'] ?? null) : null,
+            originLng: is_array($resolvedOrigin) ? ($resolvedOrigin['longitude'] ?? null) : null,
+            destinationLat: is_array($resolvedDestination) ? ($resolvedDestination['latitude'] ?? null) : null,
+            destinationLng: is_array($resolvedDestination) ? ($resolvedDestination['longitude'] ?? null) : null,
+            outboundDistanceKm: $outboundDistanceKm,
+            outboundDurationMinutes: $outboundDurationMinutes,
+            returnDistanceKm: $returnDistanceKm,
+            returnDurationMinutes: $returnDurationMinutes,
             specialInstructions: $validated['notes'] ?? null,
-            outboundDurationMinutes: $defaultLegDuration,
-            returnDurationMinutes: $hasReturn ? $defaultLegDuration : null,
+            routeMapData: $routePreview->toPersistenceArray(),
         );
 
         $request->session()->forget('ride_draft');
@@ -250,7 +354,7 @@ class RideBookingController extends Controller
 
         $vehicle = Vehicle::where('id', $validated['vehicle_id'])->firstOrFail();
 
-        if (! $vehicle->eligible_for_ride || $vehicle->status !== VehicleStatus::Active) {
+        if (! $vehicle->eligible_for_ride || $vehicle->status !== VehicleStatus::Active || $this->isSyntheticVehicleBlocked($vehicle)) {
             return redirect()->route('booking.ride.vehicles')
                 ->with('error', 'Selected vehicle is not eligible for Ride service.');
         }
@@ -284,6 +388,7 @@ class RideBookingController extends Controller
                 start: $startsAt,
                 end: $outboundEndsAt,
                 service: ServiceType::Ride,
+                sessionId: $request->session()->getId(),
                 groupId: $groupId,
             );
         } catch (ScheduleConflictException $e) {
@@ -303,6 +408,7 @@ class RideBookingController extends Controller
                     start: $returnStartsAt,
                     end: $returnEndsAt,
                     service: ServiceType::Ride,
+                    sessionId: $request->session()->getId(),
                     groupId: $groupId,
                 );
             }
@@ -366,6 +472,18 @@ class RideBookingController extends Controller
         ]);
 
         return redirect()->route('booking.ride.contact');
+    }
+
+    public function releaseHold(Request $request): RedirectResponse
+    {
+        return $this->releaseSessionHold(
+            request: $request,
+            availabilityService: $this->availabilityService,
+            holdSessionKey: 'ride_hold',
+            criteriaSessionKey: 'ride_criteria',
+            vehiclesRoute: 'booking.ride.vehicles',
+            createRoute: 'booking.ride',
+        );
     }
 
     public function contact(Request $request): Response|RedirectResponse
@@ -503,7 +621,7 @@ class RideBookingController extends Controller
                 ->with('error', 'Unable to complete your advance request. Please reselect your vehicle.');
         }
 
-        $request->session()->forget(['ride_criteria', 'ride_hold', 'ride_draft']);
+        $request->session()->forget(['ride_criteria', 'ride_hold', 'ride_draft', 'ride_route_preview']);
 
         return redirect()->to($result->privateUrl);
     }
