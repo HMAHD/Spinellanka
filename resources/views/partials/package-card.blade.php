@@ -140,6 +140,19 @@
 
     <{{ $headingTag }} class="package-card-title">{{ $deal->title }}</{{ $headingTag }}>
 
+    @if(isset($airportCounts[$deal->service_type->value]))
+      @php($fleet = $airportCounts[$deal->service_type->value])
+      <div class="airport-occupancy">
+        @if($fleet['total'])
+          <span>{{ $fleet['booked'] }} / {{ $fleet['total'] }} vehicles booked today (Sri Lanka)</span>
+          <progress aria-label="{{ $deal->service_type->label() }} vehicles booked today in Sri Lanka"
+                    value="{{ $fleet['booked'] }}" max="{{ $fleet['total'] }}"></progress>
+        @else
+          No eligible vehicles today
+        @endif
+      </div>
+    @endif
+
     <p class="package-summary">{{ $deal->summary }}</p>
 
     @if(count($facts) > 0)

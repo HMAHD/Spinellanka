@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Domain\Availability\Services\AirportFleetCounts;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Offers\Services\DealCatalogService;
 use App\Domain\Operations\Services\ProviderReadinessService;
@@ -46,6 +47,7 @@ class DealController extends Controller
             : collect();
 
         return response()->view('deals.index', [
+            'airportCounts' => app(AirportFleetCounts::class)->today(),
             'deals' => $deals,
             'selectedService' => $serviceType,
             'destination' => $destinationStr,

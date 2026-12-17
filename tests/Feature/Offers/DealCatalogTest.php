@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Domain\Availability\Enums\ScheduleBlockKind;
+use App\Domain\Availability\Enums\ScheduleBlockStatus;
 use App\Domain\Booking\Enums\DealStatus;
 use App\Domain\Booking\Enums\PromotionScope;
 use App\Domain\Booking\Enums\PromotionStatus;
 use App\Domain\Booking\ServiceType;
+use App\Domain\Catalog\Enums\VehicleStatus;
 use App\Domain\Catalog\Services\DriverAssignmentService;
 use App\Domain\Catalog\Services\DriverService;
 use App\Domain\Catalog\Services\ExtraService;
@@ -15,6 +18,8 @@ use App\Domain\Pricing\Services\PricingRuleService;
 use App\Domain\Pricing\Services\RentPolicyService;
 use App\Models\Deal;
 use App\Models\Promotion;
+use App\Models\Vehicle;
+use App\Models\VehicleScheduleBlock;
 use Carbon\Carbon;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Database\Seeders\StagingSyntheticFixturesSeeder;
@@ -141,7 +146,7 @@ test('synthetic staging fixtures seed deals across all four services rendered on
         app(RentPolicyService::class),
     );
 
-    $this->get(route('home'))
+    $this->get(route('deals.index'))
         ->assertOk()
         ->assertSee('CMB Airport to Colombo Fort Direct Arrival (Synthetic)')
         ->assertSee('CMB Airport to Galle Fort &amp; Unawatuna Arrival (Synthetic)', false)
@@ -235,3 +240,27 @@ test('deals index filters by promotion id with active banner and keeps productio
         ->assertDontSee('Hill Route Verified Deal')
         ->assertDontSee('Synthetic Coast Demo Deal');
 });
+
+test('airport offer counts distinct confirmed vehicles on both listings', function (ServiceType $service): void {
+    $today = now('Asia/Colombo')->startOfDay();
+    Deal::factory()->create(['service_type' => $service, 'status' => DealStatus::Published,
+        'published_at' => $today->copy()->subDay(), 'expires_at' => $today->copy()->addWeek()]);
+    $fleet = Vehicle::factory()->count(2)->create([
+        'status' => VehicleStatus::Active,
+        'eligible_for_pickup' => true, 'eligible_for_transfer' => true,
+    ]);
+    foreach ([1, 5, 26] as $hour) {
+        $start = $today->copy()->addHours($hour);
+        VehicleScheduleBlock::create([
+            'vehicle_id' => $fleet[$hour > 24 ? 1 : 0]->id,
+            'kind' => ScheduleBlockKind::ConfirmedBooking,
+            'status' => ScheduleBlockStatus::Active,
+            'starts_at' => $start, 'ends_at' => $start->copy()->addHour(),
+            'effective_start' => $start, 'effective_end' => $start->copy()->addHour(),
+            'blocks_availability' => true,
+        ]);
+    }
+    foreach (['/deals', '/services/'.$service->value] as $url) {
+        $this->get($url)->assertOk()->assertSee('1 / 2 vehicles booked')->assertSee('value="1" max="2"', false);
+    }
+})->with([ServiceType::AirportPickup, ServiceType::AirportTransfer]);
