@@ -18,7 +18,7 @@ class CpanelCapabilityTest extends TestCase
         $this->assertSame(1, $exitCode);
         $outputStr = implode("\n", $output);
 
-        $this->assertStringContainsString('Spinellanka cPanel Capability Assessment', $outputStr);
+        $this->assertStringContainsString('LankaRide cPanel Capability Assessment', $outputStr);
         $this->assertStringContainsString('Verdict: Blocked — hosting', $outputStr);
         $this->assertStringContainsString('1. PHP web runtime', $outputStr);
         $this->assertStringContainsString('2. PHP CLI runtime', $outputStr);

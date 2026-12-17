@@ -367,7 +367,7 @@ if ($format === "markdown") {
     }
 } else {
     printf("========================================================\n");
-    printf("   Spinellanka cPanel Capability Assessment\n");
+    printf("   LankaRide cPanel Capability Assessment\n");
     printf("========================================================\n\n");
     foreach ($gates as $gateName => $info) {
         $color = $info["status"] === "PASS" ? "PASS" : ($info["status"] === "PENDING" ? "PEND" : "FAIL");

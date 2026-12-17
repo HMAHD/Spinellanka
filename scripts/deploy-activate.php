@@ -93,7 +93,7 @@ try {
     $sharedEnv = $baseDir.'/shared/.env';
     $sharedStorage = $baseDir.'/shared/storage';
 
-    $log("=== Spinellanka Deploy: $releaseId ===");
+    $log("=== LankaRide Deploy: $releaseId ===");
 
     if (! is_file($archive) || ! is_file($checksum)) {
         throw new RuntimeException('Release archive or checksum file is missing in .incoming/.');
@@ -178,6 +178,7 @@ try {
             $runCommand("$phpQuoted $artisan db:seed --class=StagingSyntheticFixturesSeeder --force");
         }
 
+        $runCommand("$phpQuoted $artisan storage:link");
         $runCommand("$phpQuoted $artisan config:cache");
         $runCommand("$phpQuoted $artisan route:cache");
         $runCommand("$phpQuoted $artisan view:cache");

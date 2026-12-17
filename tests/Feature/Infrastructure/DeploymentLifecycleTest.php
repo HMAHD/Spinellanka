@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Infrastructure;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DeploymentLifecycleTest extends TestCase
@@ -19,7 +20,7 @@ class DeploymentLifecycleTest extends TestCase
         mkdir($this->tempBaseDir.'/shared/storage/app', 0777, true);
         mkdir($this->tempBaseDir.'/shared/storage/logs', 0777, true);
         mkdir($this->tempBaseDir.'/.incoming', 0777, true);
-        file_put_contents($this->tempBaseDir.'/shared/.env', "APP_NAME=Spinellanka\nAPP_ENV=testing\nAPP_KEY=base64:".base64_encode(random_bytes(32))."\n");
+        file_put_contents($this->tempBaseDir.'/shared/.env', "APP_NAME=LankaRide\nAPP_ENV=testing\nAPP_KEY=base64:".base64_encode(random_bytes(32))."\n");
     }
 
     protected function tearDown(): void
@@ -225,7 +226,13 @@ class DeploymentLifecycleTest extends TestCase
         $this->assertStringContainsString('"target_environment":"staging"', $workflow);
     }
 
-    public function test_cron_activator_synchronizes_staging_environment_and_seeds_fixtures(): void
+    public static function deploymentTargets(): array
+    {
+        return [['staging'], ['production']];
+    }
+
+    #[DataProvider('deploymentTargets')]
+    public function test_only_staging_activation_seeds_demo_fixtures(string $target): void
     {
         $projectRoot = base_path();
         $releaseId = 'stagingfixtures001';
@@ -233,7 +240,7 @@ class DeploymentLifecycleTest extends TestCase
             $this->tempBaseDir.'/shared/.env',
             str_replace('APP_ENV=testing', 'APP_ENV=production', (string) file_get_contents($this->tempBaseDir.'/shared/.env')),
         );
-        $this->prepareCronRelease($releaseId, 'staging');
+        $this->prepareCronRelease($releaseId, $target);
 
         $commandLog = $this->tempBaseDir.'/artisan-commands.log';
         $fakePhp = $this->tempBaseDir.'/fake-php';
@@ -265,13 +272,14 @@ SH;
         $this->assertSame(0, $exitCode, implode("\n", $output));
         $result = json_decode((string) file_get_contents($this->tempBaseDir."/.incoming/deploy-result-$releaseId.json"), true);
         $this->assertSame('ok', $result['status']);
-        $this->assertStringContainsString('APP_ENV=staging', (string) file_get_contents($this->tempBaseDir.'/shared/.env'));
+        $this->assertStringContainsString("APP_ENV=$target", (string) file_get_contents($this->tempBaseDir.'/shared/.env'));
         $this->assertFileExists($this->tempBaseDir.'/current');
 
         $commands = (string) file_get_contents($commandLog);
         $this->assertStringContainsString('env --no-ansi', $commands);
         $this->assertStringContainsString('migrate --force', $commands);
-        $this->assertStringContainsString('db:seed --class=StagingSyntheticFixturesSeeder --force', $commands);
+        $this->assertStringContainsString('db:seed --class=RoleAndPermissionSeeder --force', $commands);
+        $this->assertSame($target === 'staging', str_contains($commands, 'StagingSyntheticFixturesSeeder'));
     }
 
     private function prepareCronRelease(string $releaseId, string $targetEnvironment): void

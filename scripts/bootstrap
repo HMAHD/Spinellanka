@@ -22,4 +22,4 @@ php artisan migrate --force
 npm ci --ignore-scripts
 npm run build
 
-printf '\nSpinellanka setup complete. Run composer dev to start local services.\n'
+printf '\nLankaRide setup complete. Run composer dev to start local services.\n'
