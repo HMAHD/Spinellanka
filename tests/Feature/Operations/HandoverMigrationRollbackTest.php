@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 test('handover, incident, and privacy migrations can be rolled back and re-applied cleanly without foreign key deadlocks', function (): void {
@@ -23,8 +24,10 @@ test('handover, incident, and privacy migrations can be rolled back and re-appli
         ->and(Schema::hasColumn('vehicles', 'fuel_tank_capacity_litres'))->toBeTrue()
         ->and(Schema::hasColumn('bookings', 'anonymized_at'))->toBeTrue();
 
-    // Rollback the 10 Phase 10A/15/16 & installer/site-management migration steps (3 installer/review + 3 Phase 10A + 1 Phase 16 + 3 Phase 15)
-    $exitCode = Artisan::call('migrate:rollback', ['--step' => 10]);
+    // Include all later migrations, even as new features add schema changes.
+    $steps = DB::table('migrations')
+        ->where('migration', '>=', '2026_11_26_170000_create_handover_and_condition_tables')->count();
+    $exitCode = Artisan::call('migrate:rollback', ['--step' => $steps]);
     expect($exitCode)->toBe(0);
 
     // Assert Phase 15 tables and added columns are dropped cleanly in reverse dependency order
