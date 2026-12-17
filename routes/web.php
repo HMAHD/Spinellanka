@@ -14,7 +14,6 @@ use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\PaymentCheckoutController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PrivateMediaDownloadController;
-use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\PublicServiceController;
 use App\Http\Controllers\RentBookingController;
 use App\Http\Controllers\ReviewController;
@@ -25,7 +24,7 @@ use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', PublicHomeController::class)->name('home');
+Route::get('/', fn () => redirect()->route('services.show', ['service' => 'ride'] + request()->query()))->name('home');
 
 Route::get('/services', function (Request $request) {
     $service = ServiceType::tryFrom((string) $request->query('service'));

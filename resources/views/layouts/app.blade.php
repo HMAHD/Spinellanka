@@ -12,7 +12,7 @@
   <meta name="description" content="@yield('meta_description', 'Advance-booking transport services for international travelers in Sri Lanka.')">
 
   @php
-    $siteBrandName = $siteIdentity['name'] ?? config('app.name', 'Spinellanka');
+    $siteBrandName = $siteIdentity['name'] ?? config('app.name', 'LankaRide');
     $headerLogo = $brandMedia['brand.logo_light'] ?? null;
     $faviconAsset = $brandMedia['brand.favicon'] ?? null;
     $faviconUrl = ($faviconAsset['exists'] ?? false) ? $faviconAsset['url'] : asset('favicon.svg');
@@ -36,11 +36,12 @@
 
   <header class="site-header" data-site-header>
     <div class="site-header-inner">
-      <a class="brand" href="{{ route('home') }}" aria-label="{{ $siteBrandName }} home">
+      <a class="brand" href="{{ route('services.show', ['service' => 'ride']) }}" aria-label="{{ $siteBrandName }} home">
         @if(($headerLogo['exists'] ?? false) && ! empty($headerLogo['url']))
           <span class="brand-logo-wrap">
             <img
               class="brand-logo-light"
+              style="width:100%;height:100%;object-fit:contain;margin-left:0"
               src="{{ $headerLogo['url'] }}"
               width="{{ $headerLogo['width'] ?? 667 }}"
               height="{{ $headerLogo['height'] ?? 374 }}"
@@ -117,7 +118,7 @@
               href="{{ $siteIdentity['whatsapp_url'] }}"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Chat with Spinellanka on WhatsApp"
+              aria-label="Chat with LankaRide on WhatsApp"
               data-header-whatsapp
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -126,7 +127,7 @@
               <span class="header-whatsapp-label">WhatsApp</span>
             </a>
           @endif
-          <a class="header-cta" href="@yield('header_cta_href', route('home').'#home-launcher')">Start request</a>
+          <a class="header-cta" href="@yield('header_cta_href', route('booking.ride').'#home-launcher')">Start request</a>
         </div>
       </nav>
     </div>
