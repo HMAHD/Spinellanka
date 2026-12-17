@@ -10,6 +10,7 @@ use App\Domain\Booking\Exceptions\InvalidPaymentChoiceException;
 use App\Domain\Booking\Exceptions\ProposalNotActionableException;
 use App\Domain\Booking\Services\GuestControlService;
 use App\Domain\Booking\Services\ProposalService;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Models\Booking;
 use App\Models\GuestAccessToken;
 use Carbon\Carbon;
@@ -111,6 +112,9 @@ class BookingStatusController extends Controller
 
         try {
             $paymentOption = PaymentOption::from($validated['payment_option']);
+            if ($paymentOption->requiresOnlinePayment() && ! app(RuntimeProviderConfig::class)->onlinePaymentsEnabled()) {
+                return back()->with('error', 'Online payments are disabled. Contact operations to arrange payment.');
+            }
             $result = $this->guestControlService->acceptProposal(
                 booking: $booking,
                 proposal: $booking->currentProposal,

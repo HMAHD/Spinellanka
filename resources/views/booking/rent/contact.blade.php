@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Driver & Contact Details — Rent — Spinellanka')
+@section('title', 'Driver & Contact Details — Rent — LankaRide')
 @section('meta_description', 'Provide traveler contact and lead driver verification details for self-drive vehicle hire.')
 
 @section('content')
@@ -8,7 +8,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('booking.rent') }}">Rental Dates</a> &rsaquo;
         <a href="{{ route('booking.rent.vehicles') }}">Select Vehicle</a> &rsaquo;
         <span aria-current="page">Review &amp; Contact</span>
@@ -74,8 +74,8 @@
               </div>
 
               <div class="form-group">
-                <label for="booker_email">Email Address (Optional)</label>
-                <input type="email" id="booker_email" name="booker_email" value="{{ old('booker_email') }}" placeholder="traveler@example.com" autocomplete="email" enterkeyhint="next" class="form-input @error('booker_email') is-invalid @enderror">
+                <label for="booker_email">Email address (required)</label>
+                <input type="email" id="booker_email" name="booker_email" required value="{{ old('booker_email') }}" placeholder="traveler@example.com" autocomplete="email" enterkeyhint="next" class="form-input @error('booker_email') is-invalid @enderror">
                 @error('booker_email') <span class="form-error">{{ $message }}</span> @enderror
               </div>
             </div>
@@ -139,7 +139,7 @@
             <div class="form-checkbox-row" style="margin-bottom: 0.75rem;">
               <label class="checkbox-label" style="display: flex; gap: 0.5rem; cursor: pointer;">
                 <input type="checkbox" id="terms_accepted" name="terms_accepted" value="1" {{ old('terms_accepted') ? 'checked' : '' }} required>
-                <span>I accept the <a href="{{ route('legal.terms') }}" target="_blank" style="text-decoration: underline;">Spinellanka Terms of Service</a> and Self-Drive Rental Policy <span class="required">*</span></span>
+                <span>I accept the <a href="{{ route('legal.terms') }}" target="_blank" style="text-decoration: underline;">LankaRide Terms of Service</a> and Self-Drive Rental Policy <span class="required">*</span></span>
               </label>
               @error('terms_accepted') <span class="form-error">{{ $message }}</span> @enderror
             </div>
@@ -156,7 +156,7 @@
 
           <div class="form-actions" style="margin-top: 2rem;">
             <button type="submit" class="submit-button" style="width: 100%; min-height: 48px; font-weight: 600;">
-              Submit Advance Rental Request &rsaquo;
+              Send Inquiry &rsaquo;
             </button>
           </div>
         </form>

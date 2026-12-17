@@ -134,7 +134,7 @@ test('guest can navigate the entire chauffeured ride booking flow with intermedi
     $contactResponse = $this->get(route('booking.ride.contact'));
     $contactResponse->assertOk()
         ->assertSee('Traveler &amp; Contact Details', false)
-        ->assertSee('Vehicle Hold Active:')
+        ->assertSee('Selection saved')
         ->assertSee('2 stops (105 min total wait)');
 
     // 7. Submit booking request

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Select Vehicle — Rent — Spinellanka')
+@section('title', 'Select Vehicle — Rent — LankaRide')
 @section('meta_description', 'Choose your exact self-drive vehicle. An exclusive 15-minute checkout hold is established upon selection.')
 
 @section('content')
@@ -8,7 +8,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('booking.rent') }}">Rental Dates</a> &rsaquo;
         <span aria-current="page">Select Vehicle</span>
       </nav>

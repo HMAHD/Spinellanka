@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Traveler Details — Airport Transfer — Spinellanka')
+@section('title', 'Traveler Details — Airport Transfer — LankaRide')
 @section('meta_description', 'Provide traveler contact and flight departure verification details.')
 
 @section('content')
@@ -8,7 +8,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('booking.airport-transfer') }}">Departure Details</a> &rsaquo;
         <span aria-current="page">Traveler Details</span>
       </nav>
@@ -70,8 +70,8 @@
               </div>
 
               <div class="form-group">
-                <label for="booker_email">Email Address (Optional)</label>
-                <input type="email" id="booker_email" name="booker_email" value="{{ old('booker_email') }}" placeholder="name@example.com" autocomplete="email" inputmode="email" enterkeyhint="next" class="form-input @error('booker_email') is-invalid @enderror">
+                <label for="booker_email">Email address (required)</label>
+                <input type="email" id="booker_email" name="booker_email" required value="{{ old('booker_email') }}" placeholder="name@example.com" autocomplete="email" inputmode="email" enterkeyhint="next" class="form-input @error('booker_email') is-invalid @enderror">
                 <small class="form-hint">For receiving reference link &amp; itinerary summary.</small>
                 @error('booker_email') <span class="form-error">{{ $message }}</span> @enderror
               </div>
@@ -155,12 +155,12 @@
             <!-- Approved Liability Disclaimer -->
             <div class="legal-notice-box" role="note">
               <strong>Airport Departure Liability Notice:</strong>
-              <p>Spinellanka provides chauffeured airport transfers based on estimated travel times and client-selected pickup times. Spinellanka does not guarantee airline check-in or flight departure and accepts no financial or legal liability for missed flights resulting from customer-chosen departure times, airline schedule changes, airport security/immigration queues, or unforeseen road conditions.</p>
+              <p>LankaRide provides chauffeured airport transfers based on estimated travel times and client-selected pickup times. LankaRide does not guarantee airline check-in or flight departure and accepts no financial or legal liability for missed flights resulting from customer-chosen departure times, airline schedule changes, airport security/immigration queues, or unforeseen road conditions.</p>
             </div>
           </fieldset>
 
           <div class="form-actions">
-            <button type="submit" class="primary-button">Submit Advance Transfer Request &rsaquo;</button>
+            <button type="submit" class="primary-button">Send Inquiry &rsaquo;</button>
           </div>
         </form>
       </div>

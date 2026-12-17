@@ -96,7 +96,7 @@ class RentBookingController extends Controller
                 $defaultLocText = match ($safeLocType) {
                     'airport' => 'Bandaranaike International Airport (CMB), Katunayake',
                     'hotel' => 'Colombo District Hotel Delivery',
-                    default => 'Spinellanka Head Office, Colombo 03',
+                    default => 'LankaRide Head Office, Colombo 03',
                 };
                 $notes = [];
                 if (is_numeric($queryPax)) {
@@ -410,7 +410,7 @@ class RentBookingController extends Controller
             'booker_last_name' => ['required', 'string', 'max:100'],
             'booker_phone' => ['required', 'string', 'max:50'],
             'booker_is_whatsapp' => ['nullable', 'boolean'],
-            'booker_email' => ['nullable', 'email', 'max:255'],
+            'booker_email' => ['required', 'email', 'max:255'],
             'booker_marketing_consent' => ['nullable', 'boolean'],
             'lead_driver_same_as_booker' => ['nullable', 'boolean'],
             'lead_driver_first_name' => ['nullable', 'string', 'max:100'],

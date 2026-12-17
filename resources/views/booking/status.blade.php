@@ -1,11 +1,12 @@
 @extends('layouts.app')
 @section('skip_target', 'main-content')
 
-@section('title', 'Booking Control & Status — '.$booking->reference.' — Spinellanka')
+@section('title', 'Booking Control & Status — '.$booking->reference.' — LankaRide')
 @section('meta_robots', 'noindex, nofollow')
 @section('referrer_policy', $booking->service_type === \App\Domain\Booking\ServiceType::Ride ? 'origin' : 'no-referrer')
 
 @section('content')
+@php $paymentsEnabled = app(\App\Domain\Settings\Services\RuntimeProviderConfig::class)->onlinePaymentsEnabled(); @endphp
 <main id="main-content" class="booking-status-page" tabindex="-1">
   <div class="booking-container">
 
@@ -138,13 +139,18 @@
         @elseif($booking->status === \App\Domain\Booking\Enums\BookingStatus::ProposalSent)
           Our operations desk has verified route feasibility, turnaround buffers, and allocated fleet capacity. Please review the official proposal, options, and response terms below.
         @elseif($booking->status === \App\Domain\Booking\Enums\BookingStatus::AwaitingPayment)
-          Thank you for accepting our proposal. Your vehicle hold is secured. Please finalize your advance settlement or security deposit below to complete confirmation.
+          Thank you for accepting our proposal.
+          @if($paymentsEnabled)
+            Complete your payment below to confirm the booking.
+          @else
+            Our operations team will help you arrange payment.
+          @endif
         @elseif($booking->status === \App\Domain\Booking\Enums\BookingStatus::Completed)
-          Your journey with Spinellanka has been successfully concluded. We hope you had a pleasant and comfortable journey.
+          Your journey with LankaRide has been successfully concluded. We hope you had a pleasant and comfortable journey.
         @elseif($booking->status === \App\Domain\Booking\Enums\BookingStatus::Declined)
           {{ $booking->decline_reason ?? 'Unfortunately, we are unable to accommodate this schedule.' }}
         @else
-          Thank you for choosing Spinellanka. Your advance reservation request is currently being reviewed by our operations desk. We verify vehicle preparation and turnaround buffers before manual confirmation. No payment has been processed.
+          Thank you for choosing LankaRide. Your advance reservation request is currently being reviewed by our operations desk. We verify vehicle preparation and turnaround buffers before manual confirmation. No payment has been processed.
         @endif
       </p>
 
@@ -302,13 +308,21 @@
           </div>
         @endif
 
+        @php
+          $paymentOptions = collect($proposal->allowedPaymentOptions)
+              ->filter(fn ($option) => ! $option->requiresOnlinePayment() || $paymentsEnabled);
+        @endphp
         @if($proposal->isActionable)
           <!-- Guest Action Controls -->
           <div class="proposal-actions-container" style="margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid #e2e8f0; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+            @if($paymentOptions->isEmpty())
+              <span>Contact operations to arrange payment before accepting this proposal.</span>
+            @else
             <button type="button" class="btn btn-primary" onclick="openModal('accept-dialog')" style="background: #fbbf24; color: #0c1445; padding: 0.75rem 1.5rem; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
               Accept Proposal
             </button>
+            @endif
 
             <button type="button" class="btn btn-secondary" onclick="openModal('change-dialog')" style="background: #f1f5f9; color: #334155; padding: 0.75rem 1.25rem; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600; cursor: pointer;">
               Request Adjustments
@@ -320,7 +334,7 @@
           </div>
         @endif
 
-        @if($booking->status === \App\Domain\Booking\Enums\BookingStatus::AwaitingPayment)
+        @if($paymentsEnabled && $booking->status === \App\Domain\Booking\Enums\BookingStatus::AwaitingPayment)
           <div class="awaiting-payment-cta-box" style="margin-top: 1.5rem; padding: 1.25rem 1.5rem; background: #fffbeb; border: 2px solid #f59e0b; border-radius: 8px;">
             <div style="display: flex; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; justify-content: space-between;">
               <div>
@@ -332,7 +346,7 @@
               <div style="text-align: right;">
                 <span style="font-size: 0.8rem; color: #78350f; display: block;">Amount Due:</span>
                 <strong style="font-size: 1.25rem; color: #0f172a;">
-                  {{ $proposal->currency }} {{ number_format(($proposal->depositRequired ? $proposal->depositAmountMinorUnits : $proposal->totalAmountMinorUnits) / 100, 2) }}
+                  {{ $proposal->currency }} {{ number_format((($proposal->selectedPaymentChoice === \App\Domain\Booking\Enums\PaymentOption::Deposit || ($proposal->selectedPaymentChoice === null && $proposal->depositRequired)) ? $proposal->depositAmountMinorUnits : $proposal->totalAmountMinorUnits) / 100, 2) }}
                 </strong>
               </div>
             </div>
@@ -341,11 +355,11 @@
                 @csrf
                 <button type="submit" class="btn btn-primary" style="background: #16a34a; color: #ffffff; padding: 0.75rem 1.5rem; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
-                  Pay Online (Card / Visa / Mastercard)
+                  Pay securely with PayHere
                 </button>
               </form>
               <span style="font-size: 0.8rem; color: #64748b;">
-                Instant dispatch confirmation &bull; 256-bit TLS encryption
+                Payment is confirmed after verification by PayHere.
               </span>
             </div>
           </div>
@@ -671,7 +685,7 @@
             <div style="display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;">
               <div style="width: 72px; height: 72px; border-radius: 9999px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 800; color: #0C1445; border: 2px solid #C5A880; overflow: hidden; flex-shrink: 0;">
                 @if($assignedDriver->portrait_path)
-                  <img src="{{ Storage::url($assignedDriver->portrait_path) }}" alt="{{ $assignedDriver->public_name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                  <img src="{{ str_starts_with($assignedDriver->portrait_path, 'images/') ? asset($assignedDriver->portrait_path) : Storage::disk('public')->url($assignedDriver->portrait_path) }}" alt="{{ $assignedDriver->public_name }}" style="width: 100%; height: 100%; object-fit: cover;">
                 @else
                   <span>{{ substr($assignedDriver->public_name, 0, 1) }}</span>
                 @endif
@@ -908,6 +922,7 @@
 
   <!-- Accessible Native Dialog Modals -->
   @if($proposal && $proposal->isActionable)
+    @if($paymentOptions->isNotEmpty())
     <!-- Accept Proposal Modal -->
     <dialog id="accept-dialog" class="accessible-dialog" aria-labelledby="accept-dialog-heading">
       <div style="margin-bottom: 1.25rem;">
@@ -922,7 +937,7 @@
           <legend style="font-size: 0.95rem; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem;">Select Payment Option:</legend>
 
           <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-            @foreach($proposal->allowedPaymentOptions as $opt)
+            @foreach($paymentOptions as $opt)
               <label style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; background: #f8fafc;">
                 <input type="radio" name="payment_option" value="{{ $opt->value }}" {{ $loop->first ? 'checked' : '' }} style="margin-top: 0.2rem;">
                 <div>
@@ -963,6 +978,7 @@
     </dialog>
 
     <!-- Decline Proposal Modal -->
+    @endif
     <dialog id="decline-dialog" class="accessible-dialog" aria-labelledby="decline-dialog-heading">
       <div style="margin-bottom: 1.25rem;">
         <h2 id="decline-dialog-heading" style="font-size: 1.25rem; font-weight: 700; color: #b91c1c; margin-bottom: 0.25rem;">Decline Official Proposal</h2>

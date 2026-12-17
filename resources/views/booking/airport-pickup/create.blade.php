@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Book Airport Pickup — Spinellanka')
+@section('title', 'Book Airport Pickup — LankaRide')
 @section('meta_description', 'Reserve an advance airport pickup from Bandaranaike International Airport (CMB) with dedicated chauffeured meet-and-greet.')
 @section('referrer_policy', 'origin')
 
@@ -9,7 +9,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('services.show', ['service' => 'airport_pickup']) }}">Airport Pickup</a> &rsaquo;
         <span aria-current="page">Book</span>
       </nav>
@@ -180,7 +180,7 @@
         ])
 
         <div class="info-card">
-          <h2>The Spinellanka Airport Standard</h2>
+          <h2>The LankaRide Airport Standard</h2>
           <ul class="benefit-list">
             <li><strong>Exact Vehicle Guarantee:</strong> The exact vehicle model and plate you select is reserved exclusively for you.</li>
             <li><strong>Chauffeured Meet &amp; Greet:</strong> Professional English-speaking driver waiting inside arrivals with your name board.</li>
