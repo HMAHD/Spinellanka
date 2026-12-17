@@ -45,7 +45,7 @@
               </div>
               @if ($canViewBookings && $alert->booking_id)
                 <a
-                  href="{{ \App\Filament\Resources\Operations\Bookings\BookingResource::getUrl('view', ['record' => $alert->booking_id]) }}"
+                  wire:navigate href="{{ \App\Filament\Resources\Operations\Bookings\BookingResource::getUrl('view', ['record' => $alert->booking_id]) }}"
                   class="inline-flex min-h-[36px] items-center rounded border border-gray-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-gray-800 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700"
                 >
                   {{ $alert->booking_reference ?? 'Open booking' }}
@@ -183,7 +183,7 @@
 
                         @if ($canViewBookings && $block->booking_id)
                           <a
-                            href="{{ \App\Filament\Resources\Operations\Bookings\BookingResource::getUrl('view', ['record' => $block->booking_id]) }}"
+                            wire:navigate href="{{ \App\Filament\Resources\Operations\Bookings\BookingResource::getUrl('view', ['record' => $block->booking_id]) }}"
                             class="mt-0.5 inline-block font-mono text-[10px] font-bold underline"
                           >
                             {{ $block->booking_reference }}
@@ -241,7 +241,7 @@
                   @if ($canViewBookings && $block->booking_id)
                     &bull; <strong>Ref:</strong>
                     <a
-                      href="{{ \App\Filament\Resources\Operations\Bookings\BookingResource::getUrl('view', ['record' => $block->booking_id]) }}"
+                      wire:navigate href="{{ \App\Filament\Resources\Operations\Bookings\BookingResource::getUrl('view', ['record' => $block->booking_id]) }}"
                       class="font-mono font-bold underline"
                     >
                       {{ $block->booking_reference }}
@@ -290,7 +290,7 @@
                           <span class="text-xs font-semibold text-gray-900 dark:text-white">{{ $trip->service_label }}</span>
                           @if ($canViewBookings && $trip->booking_id)
                             <a
-                              href="{{ \App\Filament\Resources\Operations\Bookings\BookingResource::getUrl('view', ['record' => $trip->booking_id]) }}"
+                              wire:navigate href="{{ \App\Filament\Resources\Operations\Bookings\BookingResource::getUrl('view', ['record' => $trip->booking_id]) }}"
                               class="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs font-bold text-gray-900 hover:underline dark:bg-gray-800 dark:text-gray-100"
                             >
                               {{ $trip->booking_reference }}

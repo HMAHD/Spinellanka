@@ -7,7 +7,7 @@
         <x-slot name="headerEnd">
             @if ($calendarUrl)
                 <a
-                    href="{{ $calendarUrl }}"
+                    wire:navigate href="{{ $calendarUrl }}"
                     class="text-xs font-semibold text-primary-700 hover:underline dark:text-primary-400"
                 >
                     Open calendar
@@ -52,7 +52,7 @@
                             </div>
                             @if ($row['url'] && $row['linkLabel'])
                                 <a
-                                    href="{{ $row['url'] }}"
+                                    wire:navigate href="{{ $row['url'] }}"
                                     class="inline-flex shrink-0 items-center rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-800 hover:bg-gray-50 dark:border-white/15 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-white/5"
                                 >
                                     {{ $row['linkLabel'] }}

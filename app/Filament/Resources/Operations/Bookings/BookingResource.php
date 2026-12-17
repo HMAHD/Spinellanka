@@ -9,6 +9,7 @@ use App\Domain\Booking\DTOs\CreateProposalData;
 use App\Domain\Booking\Enums\BookingSource;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\ConfirmationChannel;
+use App\Domain\Booking\Enums\PaymentOption;
 use App\Domain\Booking\Enums\ProposalPaymentChoice;
 use App\Domain\Booking\Services\BookingLifecycleService;
 use App\Domain\Booking\Services\ProposalService;
@@ -29,6 +30,7 @@ use App\Domain\Pricing\Enums\PricingComponentType;
 use App\Domain\Pricing\Enums\PricingUnit;
 use App\Domain\Pricing\Services\ExchangeRateService;
 use App\Domain\Pricing\ValueObjects\Money;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Filament\Resources\Operations\Bookings\Pages\ManageBookings;
 use App\Filament\Resources\Operations\Bookings\Pages\ViewBooking;
 use App\Filament\Resources\Operations\Bookings\RelationManagers\FinancialDocumentsRelationManager;
@@ -761,8 +763,10 @@ class BookingResource extends Resource
 
                     Select::make('payment_choice')
                         ->label('Permitted Guest Payment Choice')
-                        ->options(collect(ProposalPaymentChoice::cases())->mapWithKeys(fn (ProposalPaymentChoice $c) => [$c->value => $c->label()]))
-                        ->default(fn (Booking $record) => $record->service_type === ServiceType::Rent ? ProposalPaymentChoice::FullOrDeposit->value : ProposalPaymentChoice::FullOrPayLater->value)
+                        ->options(collect(ProposalPaymentChoice::cases())->filter(fn ($choice) => app(RuntimeProviderConfig::class)->onlinePaymentsEnabled() || $choice->allows(PaymentOption::PayLater))->mapWithKeys(fn (ProposalPaymentChoice $c) => [$c->value => $c->label()]))
+                        ->default(fn (Booking $record) => ! app(RuntimeProviderConfig::class)->onlinePaymentsEnabled()
+                            ? ProposalPaymentChoice::PayLaterOnly->value
+                            : ($record->service_type === ServiceType::Rent ? ProposalPaymentChoice::FullOrDeposit->value : ProposalPaymentChoice::FullOrPayLater->value))
                         ->required(),
 
                     Select::make('expires_in_hours')
@@ -975,8 +979,8 @@ class BookingResource extends Resource
 
                     $fields[] = Select::make('payment_choice')
                         ->label('Permitted Guest Payment Choice')
-                        ->options(collect(ProposalPaymentChoice::cases())->mapWithKeys(fn (ProposalPaymentChoice $c) => [$c->value => $c->label()]))
-                        ->default($currProp ? $currProp->payment_choice->value : ProposalPaymentChoice::FullOrDeposit->value)
+                        ->options(collect(ProposalPaymentChoice::cases())->filter(fn ($choice) => app(RuntimeProviderConfig::class)->onlinePaymentsEnabled() || $choice->allows(PaymentOption::PayLater))->mapWithKeys(fn (ProposalPaymentChoice $c) => [$c->value => $c->label()]))
+                        ->default(app(RuntimeProviderConfig::class)->onlinePaymentsEnabled() ? ($currProp?->payment_choice->value ?? ProposalPaymentChoice::FullOrDeposit->value) : ProposalPaymentChoice::PayLaterOnly->value)
                         ->required();
 
                     $fields[] = Select::make('expires_in_hours')

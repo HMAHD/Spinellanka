@@ -69,7 +69,7 @@ class DashboardAnalyticsService
     }
 
     /**
-     * Bounded 30-day booking demand grouped by canonical Spinellanka service line (requires BookingView).
+     * Bounded 30-day booking demand grouped by canonical LankaRide service line (requires BookingView).
      *
      * @return array{labels: list<string>, counts: list<int>, total: int, window_label: string}
      */

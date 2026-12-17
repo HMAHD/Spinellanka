@@ -301,3 +301,16 @@ test('payment-only staff dashboard sees settled payment chart while enforcing em
         ->and($lkrTrend['transaction_count'])->toBe(1)
         ->and($lkrTrend['total_major'])->toBe(45000.0);
 });
+
+test('dashboard and bookings sidebar links navigate without reloading the document', function (): void {
+    $owner = User::factory()->create(['is_active' => true, 'app_authentication_secret' => 'mock_totp_owner_dash']);
+    $owner->assignRole(Role::OwnerAdmin->value);
+    $this->actingAs($owner);
+
+    foreach ([[Dashboard::getUrl(), BookingResource::getUrl()], [BookingResource::getUrl(), Dashboard::getUrl()]] as [$from, $to]) {
+        $html = $this->get($from)->assertOk()->getContent();
+        preg_match_all('/<a\s[^>]*>/i', $html, $links);
+        $matching = array_filter($links[0], fn ($tag) => str_contains($tag, 'href="'.$to.'"') && str_contains($tag, 'wire:navigate'));
+        expect($matching)->not->toBeEmpty();
+    }
+});

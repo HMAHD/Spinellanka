@@ -44,6 +44,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2rem')
             ->favicon(fn (): ?string => app(BrandMediaService::class)->resolve('brand.favicon')['url'])
             ->viteTheme('resources/css/filament/admin/theme.css')
+            ->spa()
             ->sidebarCollapsibleOnDesktop()
             ->font('Allo', asset('fonts/allo/admin.css'), LocalFontProvider::class)
             ->login(Login::class)
