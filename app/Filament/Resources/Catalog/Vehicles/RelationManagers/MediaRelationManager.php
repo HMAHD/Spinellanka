@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Catalog\Vehicles\RelationManagers;
 
-use App\Domain\Audit\Services\AuditService;
 use App\Domain\Catalog\Enums\MediaType;
 use App\Domain\Catalog\Services\MediaService;
 use App\Models\Vehicle;
@@ -32,8 +31,7 @@ class MediaRelationManager extends RelationManager
             ->components([
                 FileUpload::make('file_path')
                     ->label('Upload Showcase Photo (Quarantined)')
-                    ->disk('local')
-                    ->directory('quarantine/vehicles')
+                    ->storeFiles(false)->preventFilePathTampering()
                     ->image()
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->maxSize(5120)
@@ -86,33 +84,10 @@ class MediaRelationManager extends RelationManager
                     ->using(function (array $data, RelationManager $livewire): Model {
                         /** @var Vehicle $vehicle */
                         $vehicle = $livewire->getOwnerRecord();
-                        $auditService = app(AuditService::class);
 
-                        $media = VehicleMedia::create([
-                            'vehicle_id' => $vehicle->id,
-                            'file_path' => $data['file_path'],
-                            'disk' => 'local',
-                            'media_type' => $data['media_type'],
-                            'alt_text' => $data['alt_text'],
-                            'photographer' => $data['photographer'] ?? null,
-                            'usage_rights' => $data['usage_rights'] ?? null,
-                            'sort_order' => (int) ($data['sort_order'] ?? 0),
-                            'is_approved' => false,
-                        ]);
-
-                        $auditService->record(
-                            action: 'fleet.media.uploaded',
-                            actor: auth()->user(),
-                            summary: "Uploaded media {$media->id} for vehicle {$vehicle->public_name} (Quarantined)",
-                            metadata: [
-                                'media_id' => $media->id,
-                                'vehicle_id' => $vehicle->id,
-                                'media_type' => $media->media_type->value,
-                            ],
-                            auditable: $media
+                        return app(MediaService::class)->quarantineUpload(
+                            $vehicle, $data['file_path'], $data, auth()->user()
                         );
-
-                        return $media;
                     }),
             ])
             ->recordActions([

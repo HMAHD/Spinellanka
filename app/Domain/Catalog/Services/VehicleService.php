@@ -9,6 +9,7 @@ use App\Models\Vehicle;
 use App\Models\VehicleDriverAssignment;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -27,7 +28,9 @@ class VehicleService
         $this->validateTurnaroundBuffer($buffer);
 
         return DB::transaction(function () use ($attributes, $actor) {
+            $uploads = $this->takePhotos($attributes);
             $vehicle = Vehicle::create($attributes);
+            $this->queuePhotos($vehicle, $uploads, $actor);
 
             $this->auditService->record(
                 action: 'fleet.vehicle.created',
@@ -55,6 +58,7 @@ class VehicleService
         }
 
         return DB::transaction(function () use ($vehicle, $attributes, $actor) {
+            $uploads = $this->takePhotos($attributes);
             $oldStatus = $vehicle->status;
             $oldAttributes = $vehicle->only(array_keys($attributes));
 
@@ -63,6 +67,7 @@ class VehicleService
                 : null;
 
             $vehicle->update($attributes);
+            $this->queuePhotos($vehicle, $uploads, $actor);
 
             if ($newStatus !== null && $newStatus !== $oldStatus) {
                 $this->handleStatusChange($vehicle, $oldStatus, $newStatus, $actor);
@@ -202,6 +207,33 @@ class VehicleService
     {
         if ($minutes < 30 || $minutes > 720) {
             throw new InvalidArgumentException("Turnaround buffer minutes must be between 30 and 720 minutes. Got {$minutes}.");
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array{files: mixed, type: mixed, description: mixed}
+     */
+    private function takePhotos(array &$attributes): array
+    {
+        return [
+            'files' => Arr::pull($attributes, 'new_photos', []),
+            'type' => Arr::pull($attributes, 'photo_type'),
+            'description' => Arr::pull($attributes, 'photo_description'),
+        ];
+    }
+
+    /**
+     * @param  array{files?: mixed, type?: mixed, description?: mixed}  $uploads
+     */
+    private function queuePhotos(Vehicle $vehicle, array $uploads, ?User $actor): void
+    {
+        foreach ($uploads['files'] ?? [] as $order => $file) {
+            app(MediaService::class)->quarantineUpload($vehicle, $file, [
+                'media_type' => $uploads['type'] ?: 'exterior_front',
+                'alt_text' => $uploads['description'] ?: $vehicle->public_name,
+                'sort_order' => (int) $order,
+            ], $actor);
         }
     }
 }

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Operations\Handovers;
 
 use App\Domain\Identity\Permission;
+use App\Domain\Operations\Enums\ConditionAttachmentCategory;
 use App\Domain\Operations\Enums\FuelLevel;
 use App\Domain\Operations\Enums\HandoverStatus;
 use App\Domain\Operations\Enums\HandoverType;
 use App\Domain\Operations\Services\HandoverService;
+use App\Filament\Concerns\PhotoField;
 use App\Filament\Resources\Operations\Bookings\BookingResource;
 use App\Filament\Resources\Operations\Handovers\Pages\ManageHandovers;
 use App\Models\Handover;
@@ -220,6 +222,11 @@ class HandoverResource extends Resource
             ])
             ->actions([
                 ViewAction::make(),
+                Action::make('viewPhotos')
+                    ->label('Private photos')
+                    ->visible(fn (Handover $record) => $record->conditionRecord?->attachments?->isNotEmpty() ?? false)
+                    ->modalContent(fn (Handover $record) => view('filament.private-photos', ['photos' => $record->conditionRecord?->attachments]))
+                    ->modalSubmitAction(false)->modalCancelActionLabel('Close'),
                 ActionGroup::make([
                     Action::make('verifyDocuments')
                         ->label('Verify Docs')
@@ -300,6 +307,15 @@ class HandoverResource extends Resource
                         ->color('warning')
                         ->visible(fn (Handover $record) => ! $record->status->isTerminal())
                         ->form([
+                            PhotoField::make('photos', 'Private inspection photos')
+                                ->multiple()->maxFiles(10)->storeFiles(false)
+                                ->visible(fn () => auth()->user()?->can(Permission::BookingConfirm->value))
+                                ->helperText('Vehicle condition only. Do not upload identity documents.'),
+                            Select::make('photo_category')->label('Inspection photo category')
+                                ->options(collect(ConditionAttachmentCategory::cases())
+                                    ->mapWithKeys(fn ($category) => [$category->value => $category->label()]))
+                                ->default('other_condition')
+                                ->visible(fn () => auth()->user()?->can(Permission::BookingConfirm->value)),
                             TextInput::make('odometer_km')
                                 ->label('Current Odometer Reading (KM)')
                                 ->numeric()
@@ -349,7 +365,9 @@ class HandoverResource extends Resource
                                     exteriorNotes: (string) ($data['exterior_notes'] ?? ''),
                                     interiorNotes: (string) ($data['interior_notes'] ?? ''),
                                     isZeroKmVerified: (bool) ($data['is_zero_km_verified'] ?? false),
-                                    zeroKmReason: (string) ($data['zero_km_reason'] ?? '')
+                                    zeroKmReason: (string) ($data['zero_km_reason'] ?? ''),
+                                    photos: $data['photos'] ?? [],
+                                    photoCategory: ConditionAttachmentCategory::from($data['photo_category'] ?? 'other_condition')
                                 );
 
                                 Notification::make()

@@ -6,6 +6,7 @@ namespace App\Domain\Operations\Services;
 
 use App\Domain\Audit\Services\AuditService;
 use App\Domain\Identity\Permission;
+use App\Domain\Operations\Enums\ConditionAttachmentCategory;
 use App\Domain\Operations\Enums\FuelLevel;
 use App\Domain\Operations\Enums\HandoverStatus;
 use App\Domain\Operations\Enums\HandoverType;
@@ -129,6 +130,7 @@ class HandoverService
      * Record vehicle condition state (odometer, fuel level, accessories, inspection notes).
      *
      * @param  array<string, bool>  $accessoriesChecklist
+     * @param  array<int, mixed>  $photos
      */
     public function recordCondition(
         Handover $handover,
@@ -141,22 +143,24 @@ class HandoverService
         ?string $exteriorNotes = null,
         ?string $interiorNotes = null,
         bool $isZeroKmVerified = false,
-        ?string $zeroKmReason = null
+        ?string $zeroKmReason = null,
+        array $photos = [],
+        ConditionAttachmentCategory $photoCategory = ConditionAttachmentCategory::OtherCondition,
     ): VehicleConditionRecord {
+        if ($photos && ! $staff->can(Permission::BookingConfirm->value)) {
+            throw new AuthorizationException('Inspection photos require booking confirmation access.');
+        }
+
         if ($odometerKm < 0) {
             throw new InvalidArgumentException('Odometer reading cannot be negative.');
         }
 
         return DB::transaction(function () use (
             $handover, $staff, $odometerKm, $fuelLevel, $accessoriesChecklist,
-            $isClean, $smokingDetected, $exteriorNotes, $interiorNotes, $isZeroKmVerified, $zeroKmReason
+            $isClean, $smokingDetected, $exteriorNotes, $interiorNotes, $isZeroKmVerified, $zeroKmReason, $photos, $photoCategory
         ) {
-            // Delete any existing draft condition record for this handover
-            $handover->conditionRecord()->delete();
-
-            /** @var VehicleConditionRecord $record */
-            $record = VehicleConditionRecord::create([
-                'handover_id' => $handover->id,
+            // Keep existing private attachments when inspection details change.
+            $record = VehicleConditionRecord::updateOrCreate(['handover_id' => $handover->id], [
                 'record_type' => $handover->type->value,
                 'odometer_km' => $odometerKm,
                 'fuel_level' => $fuelLevel,
@@ -170,6 +174,12 @@ class HandoverService
                 'recorded_at' => Carbon::now('Asia/Colombo'),
                 'recorded_by_user_id' => $staff->id,
             ]);
+
+            foreach ($photos as $photo) {
+                $record->attachments()->create($this->mediaPipeline->processRasterImage($photo) + [
+                    'category' => $photoCategory, 'captured_at' => now(), 'processing_status' => 'clean',
+                ]);
+            }
 
             $handover->update([
                 'status' => HandoverStatus::ConditionCaptured,

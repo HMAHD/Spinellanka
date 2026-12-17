@@ -212,3 +212,20 @@ test('incident table exposes essential context columns and groups secondary work
         ->assertTableActionExists('recordFinance')
         ->assertCanSeeTableRecords([$incident]);
 });
+
+test('incident manager adds private scene photos through admin', function (): void {
+    $incident = $this->incidentService->createIncident($this->manager, [
+        'booking_id' => $this->booking->id, 'vehicle_id' => $this->vehicle->id,
+        'incident_type' => IncidentType::Accident, 'severity' => IncidentSeverity::Critical,
+        'occurred_at' => now()->subHour(), 'location_text' => 'Colombo', 'title' => 'Bumper',
+        'description' => 'Rear bumper damage',
+    ]);
+    Livewire::actingAs($this->manager)->test(ManageIncidents::class)
+        ->callTableAction('attachPhoto', $incident, data: [
+            'photo' => UploadedFile::fake()->image('scene.jpg'), 'category' => 'scene_photo',
+        ])->assertHasNoTableActionErrors();
+    $photo = $incident->attachments()->sole();
+    Storage::disk('local')->assertExists($photo->file_path);
+    Livewire::actingAs($this->viewerOnly)->test(ManageIncidents::class)
+        ->assertTableActionHidden('attachPhoto', $incident);
+});

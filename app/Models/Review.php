@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
+ * @property string|null $avatar_path
  * @property int $booking_id
  * @property string $traveler_name
  * @property string|null $traveler_country

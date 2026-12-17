@@ -15,6 +15,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -83,6 +84,11 @@ class ReviewResource extends Resource
                         TextInput::make('traveler_name')
                             ->required()
                             ->maxLength(100),
+                        FileUpload::make('avatar_path')
+                            ->label('Traveler photo (with permission)')->disk('public')->directory('reviews')
+                            ->visibility('public')->image()->preventFilePathTampering()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)
+                            ->helperText('Only upload images approved for public display. JPEG, PNG or WebP, up to 5 MB.'),
                         TextInput::make('traveler_country')
                             ->label('Country Code (ISO-2)')
                             ->maxLength(2)
@@ -116,7 +122,7 @@ class ReviewResource extends Resource
                             ->default(0)
                             ->required(),
                         Toggle::make('is_featured')
-                            ->label('Feature on Homepage')
+                            ->label('Feature review')
                             ->default(false),
                         Toggle::make('verified_trip')
                             ->label('Verified Completed Trip')
@@ -243,7 +249,7 @@ class ReviewResource extends Resource
                         )),
 
                     Action::make('toggle_featured')
-                        ->label(fn (Review $record): string => $record->is_featured ? 'Unfeature' : 'Feature on Homepage')
+                        ->label(fn (Review $record): string => $record->is_featured ? 'Unfeature' : 'Feature review')
                         ->icon(Heroicon::OutlinedStar)
                         ->color('warning')
                         ->visible(fn (Review $record): bool => $record->status === ReviewStatus::Published)

@@ -5,7 +5,7 @@
   $sectionIntro = $sectionIntro ?? 'Feedback recorded only from completed, moderated trips — shown with Sample tags in staging and verified records only in production.';
   $headingId = $headingId ?? 'reviews-section-title';
   $emptyLabel = $emptyLabel ?? 'No verified traveler reviews published yet';
-  $emptyBody = $emptyBody ?? 'Spinellanka publishes traveler feedback only after a completed booking has been verified and approved by operations. Verified experiences will appear here as trips conclude.';
+  $emptyBody = $emptyBody ?? 'LankaRide publishes traveler feedback only after a completed booking has been verified and approved by operations. Verified experiences will appear here as trips conclude.';
   $serviceContextLabel = $serviceContextLabel ?? null;
 @endphp
 
@@ -39,7 +39,13 @@
           <article class="review-row" data-review-card>
             <header class="review-header">
               <div class="review-author-wrap">
-                <div class="review-avatar" aria-hidden="true">{{ $initials !== '' ? $initials : 'SL' }}</div>
+                <div class="review-avatar" aria-hidden="true">
+                  @if(!empty($review->avatar_path))
+                    <img src="{{ Storage::disk('public')->url($review->avatar_path) }}" alt="" loading="lazy" width="40" height="40" style="border-radius:50%;object-fit:cover">
+                  @else
+                    {{ $initials !== '' ? $initials : 'SL' }}
+                  @endif
+                </div>
                 <div class="review-author-text">
                   <strong class="review-author-name">{{ $review->traveler_name }}</strong>
                   @if($review->traveler_country)
