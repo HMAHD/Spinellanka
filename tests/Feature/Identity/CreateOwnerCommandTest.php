@@ -14,21 +14,21 @@ beforeEach(function (): void {
 test('create owner command provisions owner with generate password option', function (): void {
     $this->artisan('staff:create-owner', [
         '--name' => 'First Admin',
-        '--email' => 'admin@spinellanka.com',
+        '--email' => 'admin@lankaride.lk',
         '--generate-password' => true,
         '--force' => true,
     ])
-        ->expectsOutputToContain('Owner account successfully provisioned for admin@spinellanka.com')
+        ->expectsOutputToContain('Owner account successfully provisioned for admin@lankaride.lk')
         ->assertSuccessful();
 
-    $user = User::where('email', 'admin@spinellanka.com')->first();
+    $user = User::where('email', 'admin@lankaride.lk')->first();
     expect($user)->not->toBeNull();
     expect($user->is_active)->toBeTrue();
     expect($user->hasRole(Role::OwnerAdmin->value))->toBeTrue();
 
     // Verify system audit event was logged
     $audit = AuditEvent::where('action', 'user.created')
-        ->where('summary', 'like', '%admin@spinellanka.com%')
+        ->where('summary', 'like', '%admin@lankaride.lk%')
         ->first();
     expect($audit)->not->toBeNull();
     expect($audit->actor_type)->toBe('system');
@@ -37,7 +37,7 @@ test('create owner command provisions owner with generate password option', func
 test('create owner command rejects duplicate email', function (): void {
     User::create([
         'name' => 'Existing User',
-        'email' => 'duplicate@spinellanka.com',
+        'email' => 'duplicate@lankaride.lk',
         'password' => bcrypt('Password123456!'),
         'is_active' => true,
         'token_version' => 1,
@@ -45,7 +45,7 @@ test('create owner command rejects duplicate email', function (): void {
 
     $this->artisan('staff:create-owner', [
         '--name' => 'Another Owner',
-        '--email' => 'duplicate@spinellanka.com',
+        '--email' => 'duplicate@lankaride.lk',
         '--generate-password' => true,
         '--force' => true,
     ])

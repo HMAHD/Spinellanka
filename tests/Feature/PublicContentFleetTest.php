@@ -254,7 +254,7 @@ it('renders terms and privacy pages with noindex metadata and truthful legal pen
 });
 
 it('renders standard indexable metadata on public marketing pages and enforces noindex boundaries on legal/admin', function (): void {
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('name="robots" content="index, follow"', false);
 
@@ -277,7 +277,7 @@ it('renders standard indexable metadata on public marketing pages and enforces n
 
 it('ensures all public navigation links and footer exist across all pages', function (): void {
     $urls = [
-        route('home'),
+        route('booking.ride'),
         route('fleet.index'),
         route('how-it-works'),
         route('help'),

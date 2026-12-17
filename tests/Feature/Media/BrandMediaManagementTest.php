@@ -47,7 +47,7 @@ test('brand media service validates mime types, rejects malicious svg scripts, g
     $heroPng = UploadedFile::fake()->image('custom-hero.png', 1200, 675);
     $asset = $service->replaceSlot('hero.home', $heroPng, [
         'alt_text' => 'Custom Verified Coastal Hero',
-        'source_credit' => 'Spinellanka Photography Archive',
+        'source_credit' => 'LankaRide Photography Archive',
         'license_name' => 'Owner Supplied',
     ], $owner);
 
@@ -61,10 +61,10 @@ test('brand media service validates mime types, rejects malicious svg scripts, g
         ->and($resolved['exists'])->toBeTrue()
         ->and($resolved['alt'])->toBe('Custom Verified Coastal Hero');
 
-    // Public homepage picks up updated custom hero asset and alt text automatically
-    $this->get(route('home'))
+    // The retired homepage hero must not appear in the Ride form
+    $this->get(route('booking.ride'))
         ->assertOk()
-        ->assertSee('Custom Verified Coastal Hero');
+        ->assertDontSee('Custom Verified Coastal Hero');
 
     // Missing custom file on disk degrades gracefully back to default without throwing or emitting broken asset
     Storage::disk('public')->delete($asset->file_path);
@@ -80,7 +80,7 @@ test('brand media service validates mime types, rejects malicious svg scripts, g
         'alt_text' => 'Updated Brand Header Mark',
     ], $owner);
 
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('Updated Brand Header Mark');
 
@@ -90,7 +90,7 @@ test('brand media service validates mime types, rejects malicious svg scripts, g
     // Restore default cleans up DB record and disk asset + writes audit event
     $service->restoreDefault('brand.logo_light', $owner);
     expect(ManagedMediaAsset::where('slot', 'brand.logo_light')->exists())->toBeFalse()
-        ->and($panel->getBrandLogo())->toContain('images/brand/spinellanka_logo.png');
+        ->and($panel->getBrandLogo())->toContain('images/brand/lankaride-light.svg');
     Storage::disk('public')->assertMissing($logoAsset->file_path);
 
     expect(AuditEvent::where('action', 'media.brand_restored')->exists())->toBeTrue();

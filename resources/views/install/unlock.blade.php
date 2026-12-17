@@ -1,6 +1,6 @@
 @extends('install.layout')
 
-@section('title', 'Installation Unlock — Spinellanka')
+@section('title', 'Installation Unlock — LankaRide')
 
 @section('install_content')
   <h2>Installation Unlock</h2>

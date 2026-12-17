@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'How It Works — Spinellanka')
-@section('meta_description', 'Learn how advance transport booking works with Spinellanka in Sri Lanka. Select an exact vehicle and receive staff confirmation.')
+@section('title', 'How It Works — LankaRide')
+@section('meta_description', 'Learn how advance transport booking works with LankaRide in Sri Lanka. Select an exact vehicle and receive staff confirmation.')
 
 @section('content')
 <main id="main-content" class="content-page">
   <div class="content-stage">
     <header class="content-hero hiw-hero" aria-labelledby="page-title">
       <div class="hiw-hero-copy" data-reveal>
-        <a class="back-link" href="{{ route('home') }}">Home</a>
+        <a class="back-link" href="{{ route('booking.ride') }}">Ride</a>
         <h1 id="page-title" tabindex="-1">How It Works</h1>
-        <p class="content-lead">Spinellanka coordinates planned transport across Sri Lanka. Every journey is arranged ahead of travel with an exact vehicle and reviewed directly by our operations desk.</p>
+        <p class="content-lead">LankaRide coordinates planned transport across Sri Lanka. Every journey is arranged ahead of travel with an exact vehicle and reviewed directly by our operations desk.</p>
 
         <dl class="intro-facts" aria-label="Core operational rules">
           <div>
@@ -94,7 +94,7 @@
     <section class="hiw-matrix-section" aria-labelledby="matrix-title">
       <header class="section-intro" data-reveal>
         <h2 id="matrix-title">Four services built for distinct journeys</h2>
-        <p>Compare travel mode, timing rules, and direct booking entry points across every Spinellanka service.</p>
+        <p>Compare travel mode, timing rules, and direct booking entry points across every LankaRide service.</p>
       </header>
 
       <div class="hiw-matrix-grid">
@@ -214,7 +214,7 @@
           <p>Explore all four transport services, review curated corridor deals, or inspect exact specifications across our fleet.</p>
         </div>
         <div class="cta-banner-actions">
-          <a class="primary-action" href="{{ route('home') }}#service-desk">Choose your service &rsaquo;</a>
+          <a class="primary-action" href="{{ route('booking.ride') }}#service-desk">Choose your service &rsaquo;</a>
           <a class="btn-secondary" href="{{ route('deals.index') }}">Browse Curated Deals</a>
         </div>
       </div>

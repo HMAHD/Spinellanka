@@ -90,7 +90,7 @@ test('staff shell end-to-end journey: login, mfa, denied access, logout, and rev
     expect($logoutAudit)->not->toBeNull();
 });
 
-test('owner shell renders Spinellanka brand and ordered navigation', function (): void {
+test('owner shell renders LankaRide brand and ordered navigation', function (): void {
     $owner = User::factory()->create([
         'is_active' => true,
         'app_authentication_secret' => 'mock_totp_owner',
@@ -100,9 +100,9 @@ test('owner shell renders Spinellanka brand and ordered navigation', function ()
     $this->actingAs($owner)
         ->get('/admin')
         ->assertOk()
-        ->assertSee('Spinellanka Operations')
-        ->assertSee('images/brand/spinellanka_logo.png', false)
-        ->assertSee('images/brand/logo4.png', false)
+        ->assertSee('LankaRide Operations')
+        ->assertSee('images/brand/lankaride-light.svg', false)
+        ->assertSee('images/brand/lankaride-dark.svg', false)
         ->assertSeeInOrder([
             'Overview',
             'Operations',

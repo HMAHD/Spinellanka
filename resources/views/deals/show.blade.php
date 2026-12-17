@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', "{$deal->title} — Spinellanka Travel Package")
+@section('title', "{$deal->title} — LankaRide Travel Package")
 @section('meta_description', e($deal->summary))
 
 @section('content')
@@ -33,7 +33,7 @@
 <main id="main-content" class="content-page deal-detail-page">
   <div class="content-stage">
     <nav class="breadcrumb-nav" aria-label="Breadcrumb">
-      <a class="back-link" href="{{ route('home') }}">Home</a> &rsaquo;
+      <a class="back-link" href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
       <a href="{{ route('deals.index') }}">Deals</a> &rsaquo;
       <span aria-current="page">{{ $deal->title }}</span>
     </nav>

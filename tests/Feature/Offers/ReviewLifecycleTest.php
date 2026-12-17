@@ -132,20 +132,21 @@ test('invalid review invitation token returns 404', function (): void {
     ])->assertNotFound();
 });
 
-test('homepage only displays verified reviews when published and featured', function (): void {
+test('Ride service page only displays verified reviews when published and featured', function (): void {
     $booking = Booking::factory()->create(['status' => BookingStatus::Completed]);
 
-    // Review pending moderation: should NOT appear on homepage
+    // Review pending moderation: should NOT appear on Ride service page
     $pendingReview = Review::factory()->create([
         'booking_id' => $booking->id,
         'traveler_name' => 'Pending Traveler',
+        'service_type' => ServiceType::Ride,
         'rating' => 5,
         'review_text' => 'Pending feedback should not be public.',
         'status' => ReviewStatus::PendingModeration,
         'is_featured' => true,
     ]);
 
-    $home = $this->get(route('home'));
+    $home = $this->get(route('services.show', 'ride'));
     $home->assertOk()
         ->assertDontSee('Pending Traveler')
         ->assertSee('No verified traveler reviews published yet');
@@ -164,7 +165,7 @@ test('homepage only displays verified reviews when published and featured', func
         'is_sample' => true,
         'verified_trip' => false,
     ]);
-    $this->get(route('home'))
+    $this->get(route('services.show', 'ride'))
         ->assertOk()
         ->assertDontSee('Sample Reviewer Production Check')
         ->assertSee('No verified traveler reviews published yet');
@@ -181,9 +182,9 @@ test('homepage only displays verified reviews when published and featured', func
         'submitted_at' => Carbon::now('Asia/Colombo'),
     ]);
 
-    $homePublished = $this->get(route('home'));
+    $homePublished = $this->get(route('services.show', 'ride'));
     $homePublished->assertOk()
-        ->assertSee('Traveler Experiences')
+        ->assertSee('Ride Traveler Reviews')
         ->assertSee('Pending Traveler')
         ->assertSee('Verified trip')
         ->assertSee('Pending feedback should not be public.')

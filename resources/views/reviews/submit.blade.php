@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Share Your Experience — Spinellanka Verified Reviews')
-@section('meta_description', 'Submit your post-trip feedback for your completed Spinellanka journey. Verified traveler feedback helps us maintain exceptional chauffeured and self-drive standards.')
+@section('title', 'Share Your Experience — LankaRide Verified Reviews')
+@section('meta_description', 'Submit your post-trip feedback for your completed LankaRide journey. Verified traveler feedback helps us maintain exceptional chauffeured and self-drive standards.')
 
 @section('content')
 <main id="main-content" class="content-page review-submission-page">
   <div class="content-stage review-stage">
     <header class="content-hero review-hero">
       <h1 id="page-title" tabindex="-1">Verified Trip Feedback</h1>
-      <p class="content-lead">Thank you for traveling with Spinellanka. As part of our verified traveler standard, your feedback directly informs fleet quality and staff performance.</p>
+      <p class="content-lead">Thank you for traveling with LankaRide. As part of our verified traveler standard, your feedback directly informs fleet quality and staff performance.</p>
     </header>
 
     @if(session('success'))
@@ -16,7 +16,7 @@
         <h2>Feedback Received</h2>
         <p>{{ session('success') }}</p>
         <div class="alert-actions">
-          <a href="https://www.trustpilot.com/review/spinellanka.com" target="_blank" rel="noopener noreferrer" class="primary-action">
+          <a href="https://www.trustpilot.com/review/lankaride.lk" target="_blank" rel="noopener noreferrer" class="primary-action">
             Share on Trustpilot &rsaquo;
           </a>
         </div>
@@ -32,8 +32,8 @@
         <p>
           {{ session('info') ?? 'Your feedback for this journey has already been recorded. We sincerely appreciate your time.' }}
         </p>
-        <a href="https://www.trustpilot.com/review/spinellanka.com" target="_blank" rel="noopener noreferrer" class="text-action">
-          View Spinellanka on Trustpilot &rsaquo;
+        <a href="https://www.trustpilot.com/review/lankaride.lk" target="_blank" rel="noopener noreferrer" class="text-action">
+          View LankaRide on Trustpilot &rsaquo;
         </a>
       </div>
     @else

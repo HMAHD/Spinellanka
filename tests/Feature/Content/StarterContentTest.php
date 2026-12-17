@@ -77,7 +77,7 @@ test('starter content installs cleanly in production, is idempotent, and never f
         $sampleDeal = Deal::where('slug', 'starter-airport-pickup-cmb-colombo')->firstOrFail();
         expect($sampleDeal->isSampleUnverified())->toBeTrue();
 
-        $this->get(route('home'))
+        $this->get(route('deals.index'))
             ->assertOk()
             ->assertSee('Sample');
 

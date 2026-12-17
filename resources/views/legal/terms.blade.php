@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Terms of Service — Spinellanka')
-@section('meta_description', 'Terms of Service for Spinellanka transport services in Sri Lanka.')
+@section('title', 'Terms of Service — LankaRide')
+@section('meta_description', 'Terms of Service for LankaRide transport services in Sri Lanka.')
 @section('meta_robots', 'noindex, nofollow')
 
 @section('content')
 <main id="main-content" class="content-page">
   <div class="content-stage">
     <header class="content-hero" aria-labelledby="page-title">
-      <a class="back-link" href="{{ route('home') }}">Home</a>
+      <a class="back-link" href="{{ route('booking.ride') }}">Ride</a>
       <h1 id="page-title" tabindex="-1">Terms of Service</h1>
       <p class="content-lead">Operating policies, carriage conditions, and customer agreements.</p>
     </header>
@@ -21,7 +21,7 @@
       </section>
 
       <div class="legal-actions">
-        <a class="primary-action" href="{{ route('home') }}">Return to services</a>
+        <a class="primary-action" href="{{ route('booking.ride') }}">Return to services</a>
         <a class="text-action" href="{{ route('help') }}">Read Help &amp; FAQ</a>
       </div>
     </div>

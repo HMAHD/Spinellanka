@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Help & FAQ — Spinellanka')
+@section('title', 'Help & FAQ — LankaRide')
 @section('meta_description', 'Essential information about advance booking, vehicle selection, and travel coordination in Sri Lanka.')
 
 @section('content')
 <main id="main-content" class="content-page">
   <div class="content-stage">
     <header class="content-hero" aria-labelledby="page-title">
-      <a class="back-link" href="{{ route('home') }}">Home</a>
+      <a class="back-link" href="{{ route('booking.ride') }}">Ride</a>
       <h1 id="page-title" tabindex="-1">Help &amp; Frequently Asked Questions</h1>
       <p class="content-lead">Essential information on how our advance transport booking, vehicle selection, and operations work across Sri Lanka.</p>
     </header>
@@ -23,14 +23,14 @@
       <details class="faq-item" open>
         <summary class="faq-question">How far in advance should I book?</summary>
         <div class="faq-answer">
-          <p>Spinellanka is strictly an advance-booking service, not an on-demand taxi or live ride-hailing app. We advise requesting as early as possible so staff can confirm vehicle availability, inspect vehicle readiness, and verify turnaround buffers.</p>
+          <p>LankaRide is strictly an advance-booking service, not an on-demand taxi or live ride-hailing app. We advise requesting as early as possible so staff can confirm vehicle availability, inspect vehicle readiness, and verify turnaround buffers.</p>
         </div>
       </details>
 
       <details class="faq-item">
         <summary class="faq-question">What does exact vehicle selection mean?</summary>
         <div class="faq-answer">
-          <p>Traditional car hire and transfer services often assign a broad vehicle class upon arrival. Spinellanka allows you to select the exact vehicle—complete with verified passenger seating, luggage limits, and specifications—ensuring no unexpected substitutions.</p>
+          <p>Traditional car hire and transfer services often assign a broad vehicle class upon arrival. LankaRide allows you to select the exact vehicle—complete with verified passenger seating, luggage limits, and specifications—ensuring no unexpected substitutions.</p>
         </div>
       </details>
 

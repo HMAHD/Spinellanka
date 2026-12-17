@@ -23,7 +23,7 @@
       Need Assistance?
     </div>
     <div style="font-size: 0.875rem; color: #64748b; line-height: 1.4;">
-      If you are scheduled for a journey, please contact the Spinellanka operations desk directly via WhatsApp or telephone for a refreshed trip access link.
+      If you are scheduled for a journey, please contact the LankaRide operations desk directly via WhatsApp or telephone for a refreshed trip access link.
     </div>
   </div>
 </div>

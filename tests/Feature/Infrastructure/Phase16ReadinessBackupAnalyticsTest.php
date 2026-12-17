@@ -64,7 +64,7 @@ it('renders consent-aware Plausible analytics only on allowlisted public routes 
     // Disabled when config is absent
     Config::set('services.analytics.provider', 'none');
     Config::set('services.analytics.plausible_domain', null);
-    $this->get(route('home'))
+    $this->get(route('services.show', 'ride'))
         ->assertOk()
         ->assertDontSee('analytics-consent-bar')
         ->assertDontSee('Analytics settings');
@@ -73,7 +73,7 @@ it('renders consent-aware Plausible analytics only on allowlisted public routes 
     Config::set('services.analytics.provider', 'plausible');
     Config::set('services.analytics.plausible_domain', 'spinellanka.example');
 
-    $this->get(route('home'))
+    $this->get(route('services.show', 'ride'))
         ->assertOk()
         ->assertSee('id="analytics-consent-bar"', false)
         ->assertSee('data-analytics-domain="spinellanka.example"', false)

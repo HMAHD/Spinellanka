@@ -134,7 +134,7 @@ class BrandMediaSettings extends Page
             ->size('sm')
             ->requiresConfirmation()
             ->modalHeading('Restore Approved Default Asset')
-            ->modalDescription('Removes your uploaded file from storage and restores Spinellanka\'s bundled fallback image.')
+            ->modalDescription('Removes your uploaded file from storage and restores LankaRide\'s bundled fallback image.')
             ->action(function (array $arguments, BrandMediaService $mediaService): void {
                 $actor = $this->authorizeOwner();
                 $slot = (string) ($arguments['slot'] ?? '');

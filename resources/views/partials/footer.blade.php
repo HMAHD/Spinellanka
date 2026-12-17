@@ -1,5 +1,5 @@
 @php
-  $siteBrandName = $siteIdentity['name'] ?? config('app.name', 'Spinellanka');
+  $siteBrandName = $siteIdentity['name'] ?? config('app.name', 'LankaRide');
   $footerLogo = $brandMedia['brand.footer_logo'] ?? null;
   $contactChannels = $siteIdentity['contact'] ?? [];
   $registrations = $siteIdentity['registrations'] ?? [];
@@ -9,7 +9,7 @@
 <footer class="site-footer">
   <div class="site-footer-inner">
     <div class="footer-lead">
-      <a class="footer-brand" href="{{ route('home') }}" aria-label="{{ $siteBrandName }} home">
+      <a class="footer-brand" href="{{ route('services.show', ['service' => 'ride']) }}" aria-label="{{ $siteBrandName }} home">
         @if(($footerLogo['exists'] ?? false) && ! empty($footerLogo['url']))
           <img
             class="brand-logo-dark"
@@ -192,7 +192,7 @@
     @endif
 
     <div class="footer-baseline">
-      <p>&copy; {{ now()->year }} Spinellanka. All rights reserved.</p>
+      <p>&copy; {{ now()->year }} LankaRide. All rights reserved.</p>
       <p>Advance-booked transport in Sri Lanka. Every request stays pending until confirmed by staff.</p>
     </div>
   </div>

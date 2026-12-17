@@ -24,6 +24,6 @@ return [
     ],
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'support@example.invalid'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Spinellanka')),
+        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'LankaRide')),
     ],
 ];
