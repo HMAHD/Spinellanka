@@ -18,6 +18,7 @@ use App\Domain\Booking\Enums\BookingSource;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\ContactType;
 use App\Domain\Booking\ServiceType;
+use App\Domain\Catalog\Enums\VehicleStatus;
 use App\Domain\Messaging\Services\OutboxService;
 use App\Domain\Pricing\Services\EstimateService;
 use App\Models\AirportPickupDetail;
@@ -31,6 +32,7 @@ use App\Models\RentDetail;
 use App\Models\RentPolicy;
 use App\Models\RideDetail;
 use App\Models\RideStop;
+use App\Models\Vehicle;
 use App\Models\VehicleScheduleBlock;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -489,6 +491,17 @@ class BookingSubmissionService
 
             if ($estimate->service_type !== ServiceType::Ride) {
                 throw new InvalidArgumentException('Pricing estimate is not for Ride.');
+            }
+
+            $eligible = Vehicle::query()->excludeSyntheticInProduction()
+                ->whereKey($data->vehicleId)
+                ->where('eligible_for_ride', true)
+                ->where('status', VehicleStatus::Active)
+                ->where('passenger_capacity', '>=', $data->criteria->passengerCount)
+                ->where('luggage_capacity', '>=', $data->criteria->luggageCount)
+                ->lockForUpdate()->first();
+            if (! $eligible) {
+                throw new InvalidArgumentException('Please select an eligible vehicle for this trip.');
             }
 
             // 2. Pending request expiration window

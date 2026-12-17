@@ -45,6 +45,7 @@ class AvailabilityService
         int $bufferBefore = 0,
         ?int $bufferAfter = null,
         ?string $groupId = null,
+        bool $rideInquiry = false,
     ): HoldResult {
         if ($durationMinutes !== 15) {
             throw new InvalidArgumentException("Checkout hold duration is fixed at 15 minutes. Got {$durationMinutes}.");
@@ -76,7 +77,8 @@ class AvailabilityService
             $service,
             $sessionId,
             $durationMinutes,
-            $groupId
+            $groupId,
+            $rideInquiry
         ) {
             // Step 2: Lock exact vehicle row
             /** @var Vehicle $lockedVehicle */
@@ -85,16 +87,11 @@ class AvailabilityService
             // Step 3: Expire stale holds for that vehicle
             $this->expireStaleHoldsForVehicle($lockedVehicle->id);
 
-            // Step 4: Query overlapping blocking intervals
-            $conflicts = $this->getConflictingBlocks(
-                $lockedVehicle,
-                $effectiveStart,
-                $effectiveEnd,
-                $service
-            );
-
-            // Step 5: Reject if conflict exists (holds cannot be overridden)
-            if ($conflicts->isNotEmpty()) {
+            // A public Ride selection expires, but only staff confirmation reserves the car.
+            $exclusive = ! ($rideInquiry && $service === ServiceType::Ride);
+            if ($exclusive && ($conflicts = $this->getConflictingBlocks(
+                $lockedVehicle, $effectiveStart, $effectiveEnd, $service
+            ))->isNotEmpty()) {
                 throw new ScheduleConflictException(
                     conflicts: $conflicts,
                     vehicleId: $lockedVehicle->id,
@@ -120,7 +117,7 @@ class AvailabilityService
                 'buffer_minutes_after' => $turnaround,
                 'effective_start' => $effectiveStart,
                 'effective_end' => $effectiveEnd,
-                'blocks_availability' => true,
+                'blocks_availability' => $exclusive,
                 'status' => ScheduleBlockStatus::Active,
                 'is_chauffeured_only' => false,
                 'expires_at' => $expiresAt,
@@ -730,7 +727,7 @@ class AvailabilityService
                 'kind' => ScheduleBlockKind::SubmittedRequest,
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
-                'blocks_availability' => true,
+                'blocks_availability' => $block->blocks_availability,
                 'status' => ScheduleBlockStatus::Active,
                 'expires_at' => $expiresAt,
             ]);

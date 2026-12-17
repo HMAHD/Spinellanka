@@ -464,7 +464,7 @@ test('permanent driver unavailability cross-checks and blocks tied vehicle for c
     VehicleDriverAssignment::create([
         'vehicle_id' => $vehicle->id,
         'driver_id' => $driver->id,
-        'starts_at' => Carbon::now('Asia/Colombo')->subDays(5),
+        'starts_at' => Carbon::parse('2026-12-05', 'Asia/Colombo'),
         'ends_at' => null,
         'is_permanent' => true,
     ]);
