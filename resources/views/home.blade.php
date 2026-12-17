@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Spinellanka — Sri Lanka, driven around you')
+@section('title', 'LankaRide — Sri Lanka, driven around you')
 @section('meta_description', 'Advance-booked Ride, Rent, Airport Transfer, and Airport Pickup in Sri Lanka with exact vehicle selection and pending staff confirmation.')
 
 @section('content')
@@ -10,7 +10,7 @@
   $heroImage = $heroLeadDeal?->image_path
     ? asset(ltrim((string) $heroLeadDeal->image_path, '/'))
     : (($heroManaged['exists'] ?? false) ? $heroManaged['url'] : null);
-  $heroAlt = $heroLeadDeal?->image_alt ?? ($heroManaged['alt'] ?? 'Spinellanka executive vehicle travelling along a Sri Lankan coastal highway at dusk');
+  $heroAlt = $heroLeadDeal?->image_alt ?? ($heroManaged['alt'] ?? 'LankaRide executive vehicle travelling along a Sri Lankan coastal highway at dusk');
   $serviceArtwork = [
     'ride' => ($brandMedia['service.ride']['url'] ?? asset('images/deal-ride.webp')),
     'rent' => ($brandMedia['service.rent']['url'] ?? asset('images/deal-rent.webp')),
@@ -325,7 +325,7 @@
             <h2 id="fleet-title">Exact verified fleet units.</h2>
             <p class="section-subnote">Browse real fleet specifications before checking travel-date availability</p>
           </div>
-          <p>Spinellanka matches your trip to individual physical vehicles checked against schedule conflicts, maintenance windows, and turnaround buffers.</p>
+          <p>LankaRide matches your trip to individual physical vehicles checked against schedule conflicts, maintenance windows, and turnaround buffers.</p>
         </div>
 
         <div class="fleet-directory-rows" data-reveal>
@@ -426,7 +426,7 @@
                     @endforeach
                   </ul>
                 @else
-                  <p>Assigned to verified Spinellanka chauffeured vehicles.</p>
+                  <p>Assigned to verified LankaRide chauffeured vehicles.</p>
                 @endif
               </div>
             </article>

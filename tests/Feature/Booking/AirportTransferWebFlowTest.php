@@ -242,6 +242,7 @@ test('handles permitted custom later pickup time with required warning acknowled
 
     $submitResponse = $this->post(route('booking.airport-transfer.submit'), [
         'booker_first_name' => 'Elena',
+        'booker_email' => 'guest@example.test',
         'booker_last_name' => 'Rostova',
         'booker_phone' => '+49 151 12345678',
         'terms_accepted' => 1,
@@ -328,6 +329,7 @@ test('handles expired hold gracefully by blocking submission', function (): void
 
     $response = $this->post(route('booking.airport-transfer.submit'), [
         'booker_first_name' => 'Expired',
+        'booker_email' => 'guest@example.test',
         'booker_last_name' => 'Hold',
         'booker_phone' => '+44 7700 900123',
         'terms_accepted' => 1,
@@ -409,6 +411,7 @@ test('degrades gracefully to custom quote display when pricing rules are absent'
     // Submit booking and follow redirect to private status page
     $submitResponse = $this->post(route('booking.airport-transfer.submit'), [
         'booker_first_name' => 'Custom',
+        'booker_email' => 'guest@example.test',
         'booker_last_name' => 'Quote',
         'booker_phone' => '+44 7700 900555',
         'terms_accepted' => 1,

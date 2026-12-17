@@ -167,12 +167,12 @@ class SendMessageDeliveryJob implements ShouldQueue
         $ref = $delivery->template_params['reference'] ?? 'Reservation';
 
         return match ($delivery->template_name) {
-            'booking_submitted_v1' => "Spinellanka: Advance Request Received — {$ref}",
-            'booking_confirmed_v1' => "Spinellanka: Reservation Confirmed — {$ref}",
-            'booking_declined_v1' => "Spinellanka: Reservation Request Update — {$ref}",
-            'booking_cancelled_v1' => "Spinellanka: Reservation Cancelled — {$ref}",
+            'booking_submitted_v1' => "LankaRide: Advance Request Received — {$ref}",
+            'booking_confirmed_v1' => "LankaRide: Reservation Confirmed — {$ref}",
+            'booking_declined_v1' => "LankaRide: Reservation Request Update — {$ref}",
+            'booking_cancelled_v1' => "LankaRide: Reservation Cancelled — {$ref}",
             'staff_new_booking_alert_v1' => "Operations Alert: New Request Received — {$ref}",
-            default => "Spinellanka: Update for {$ref}",
+            default => "LankaRide: Update for {$ref}",
         };
     }
 }

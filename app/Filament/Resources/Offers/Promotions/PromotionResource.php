@@ -19,6 +19,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -77,6 +78,11 @@ class PromotionResource extends Resource
                         TextInput::make('name')
                             ->required()
                             ->maxLength(255),
+                        FileUpload::make('artwork_path')
+                            ->label('Promotion artwork')->disk('public')->directory('promotions')
+                            ->visibility('public')->image()->preventFilePathTampering()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(5120)
+                            ->helperText('Only upload images approved for public display. JPEG, PNG or WebP, up to 5 MB.'),
                         TextInput::make('code')
                             ->label('Promo Code (Optional)')
                             ->unique(ignoreRecord: true)

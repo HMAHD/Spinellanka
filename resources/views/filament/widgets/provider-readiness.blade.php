@@ -6,7 +6,7 @@
     >
         <x-slot name="headerEnd">
             <a
-                href="{{ $configUrl }}"
+                wire:navigate href="{{ $configUrl }}"
                 class="text-xs font-semibold text-primary-700 hover:underline dark:text-primary-400"
             >
                 Configuration

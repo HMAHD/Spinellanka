@@ -50,7 +50,7 @@ class DriverResource extends Resource
                         FileUpload::make('portrait_path')
                             ->label('Approved Portrait')
                             ->disk('public')
-                            ->directory('drivers/portraits')
+                            ->directory('drivers/portraits')->visibility('public')->preventFilePathTampering()
                             ->image()
                             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                             ->maxSize(2048),
@@ -123,6 +123,9 @@ class DriverResource extends Resource
             ->paginationMode(PaginationMode::Simple)
             ->recordActions([
                 EditAction::make()
+                    ->mutateRecordDataUsing(fn (Driver $record, array $data): array => $data + $record->only([
+                        'full_name', 'phone', 'whatsapp', 'license_number', 'license_expiry', 'internal_notes',
+                    ]))
                     ->using(fn (Driver $record, array $data) => app(DriverService::class)->updateDriver($record, $data, auth()->user())),
                 ActionGroup::make([
                     DeleteAction::make()

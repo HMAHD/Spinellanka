@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
+ * @property string|null $artwork_path
  * @property string $name
  * @property string|null $code
  * @property string $explanation

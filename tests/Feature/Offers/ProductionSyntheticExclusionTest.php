@@ -95,7 +95,7 @@ it('excludes synthetic deals, promotions, vehicles, drivers, reviews, fx, and st
         ->and(app(ExchangeRateService::class)->getLatestRate($now))->toBeNull();
 
     // 2. Public HTTP entry points must exclude all synthetic content & staging ribbons
-    $this->get(route('home'))
+    $this->get(route('services.show', 'ride'))
         ->assertOk()
         ->assertDontSee('SYNTHETIC')
         ->assertDontSee('Synthetic Chauffeur 01')
@@ -250,6 +250,7 @@ it('serves verified production deals, promotions, vehicles, drivers, and reviews
     Review::factory()->featured()->create([
         'booking_id' => $realBooking->id,
         'traveler_name' => 'Verified Guest Maya',
+        'service_type' => ServiceType::Ride,
         'review_text' => 'Smooth pickup and exact vehicle provided.',
         'verified_trip' => true,
         'status' => ReviewStatus::Published,
@@ -257,16 +258,11 @@ it('serves verified production deals, promotions, vehicles, drivers, and reviews
 
     forceProductionEnvironment();
 
-    $home = $this->get(route('home'))->assertOk();
-    $home->assertViewHas('catalogDeals', fn ($deals) => $deals->pluck('slug')->contains('verified-galle-day-route'))
-        ->assertViewHas('featuredPromotions', fn ($promos) => $promos->pluck('code')->contains('PROD-COAST-10'))
-        ->assertViewHas('verifiedVehicles', fn ($vehicles) => $vehicles->pluck('internal_fleet_id')->contains('PROD-VEH-01'))
-        ->assertViewHas('verifiedDrivers', fn ($drivers) => $drivers->pluck('public_name')->contains('Verified Chauffeur Nimal'))
-        ->assertViewHas('featuredReviews', fn ($reviews) => $reviews->pluck('traveler_name')->contains('Verified Guest Maya'))
+    $this->get(route('deals.index'))->assertOk()
         ->assertSee('Verified Galle Coastal Day Route')
-        ->assertSee('Coast Early Offer')
-        ->assertSee('Verified Chauffeur Nimal')
-        ->assertSee('Verified Guest Maya')
+        ->assertSee('Coast Early Offer');
+    $this->get(route('fleet.index'))->assertOk()->assertDontSee('SYNTHETIC');
+    $this->get(route('services.show', 'ride'))->assertOk()
         ->assertSee('Verified Guest Maya')
         ->assertDontSee('SYNTHETIC')
         ->assertDontSee('Synthetic Chauffeur');

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Traveler Details — Airport Pickup — Spinellanka')
+@section('title', 'Traveler Details — Airport Pickup — LankaRide')
 @section('meta_description', 'Provide traveler contact and flight verification details.')
 
 @section('content')
@@ -8,7 +8,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('booking.airport-pickup') }}">Flight Details</a> &rsaquo;
         <span aria-current="page">Traveler Details</span>
       </nav>
@@ -74,8 +74,8 @@
               </div>
 
               <div class="form-group">
-                <label for="booker_email">Email Address (Optional)</label>
-                <input type="email" id="booker_email" name="booker_email" value="{{ old('booker_email') }}" placeholder="name@example.com" autocomplete="email" inputmode="email" enterkeyhint="next" class="form-input @error('booker_email') is-invalid @enderror">
+                <label for="booker_email">Email address (required)</label>
+                <input type="email" id="booker_email" name="booker_email" required value="{{ old('booker_email') }}" placeholder="name@example.com" autocomplete="email" inputmode="email" enterkeyhint="next" class="form-input @error('booker_email') is-invalid @enderror">
                 <small class="form-hint">For receiving reference link &amp; itinerary summary.</small>
                 @error('booker_email') <span class="form-error">{{ $message }}</span> @enderror
               </div>
@@ -157,7 +157,7 @@
 
           <div class="form-actions">
             <button type="submit" class="primary-button submit-btn">
-              <span>Submit Advance Booking Request &rsaquo;</span>
+              <span>Send Inquiry &rsaquo;</span>
             </button>
           </div>
         </form>

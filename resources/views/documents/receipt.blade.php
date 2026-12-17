@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <title>{{ isset($isInvoice) && $isInvoice ? 'Official Invoice' : 'Payment Receipt' }} — {{ $documentNumber }} — Spinellanka</title>
+  <title>{{ isset($isInvoice) && $isInvoice ? 'Official Invoice' : 'Payment Receipt' }} — {{ $documentNumber }} — LankaRide</title>
   <style>
     @page {
       size: A4;
       margin: 20mm;
     }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: Allo, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
       color: #1e293b;
       line-height: 1.5;
       margin: 0;
@@ -44,8 +44,8 @@
       margin: 0 0 4px;
     }
     .company-info p {
-      font-size: 13px;
-      color: #64748b;
+      font-size: 14px;
+      color: #475569;
       margin: 0;
     }
     .doc-meta {
@@ -65,8 +65,8 @@
       font-family: monospace;
     }
     .doc-meta .doc-date {
-      font-size: 13px;
-      color: #64748b;
+      font-size: 14px;
+      color: #475569;
       margin-top: 4px;
     }
     .section-grid {
@@ -76,10 +76,10 @@
       margin-bottom: 32px;
     }
     .info-block h3 {
-      font-size: 12px;
+      font-size: 14px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      color: #94a3b8;
+      color: #475569;
       margin: 0 0 8px;
     }
     .info-block p {
@@ -97,7 +97,7 @@
     table.line-items th {
       background: #f1f5f9;
       color: #334155;
-      font-size: 12px;
+      font-size: 14px;
       text-transform: uppercase;
       font-weight: 600;
       letter-spacing: 0.5px;
@@ -139,7 +139,7 @@
       display: inline-block;
       padding: 4px 10px;
       border-radius: 9999px;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 700;
       text-transform: uppercase;
       background: #ecfdf5;
@@ -149,8 +149,8 @@
     .footer-section {
       border-top: 1px solid #e2e8f0;
       padding-top: 20px;
-      font-size: 12px;
-      color: #64748b;
+      font-size: 14px;
+      color: #475569;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -159,8 +159,8 @@
     }
     .checksum-box {
       font-family: monospace;
-      font-size: 11px;
-      color: #94a3b8;
+      font-size: 14px;
+      color: #475569;
       background: #f8fafc;
       padding: 6px 10px;
       border-radius: 4px;
@@ -200,9 +200,9 @@
           $docAddress = ($siteIdentity['contact']['address'] ?? null) ?: config('services.company.address');
         @endphp
         @if(($docBrandLogo['exists'] ?? false) && ! empty($docBrandLogo['url']))
-          <img src="{{ $docBrandLogo['url'] }}" alt="{{ $docBrandLogo['alt'] ?? 'Spinellanka' }}" style="max-height: 40px; width: auto; margin-bottom: 8px;">
+          <img src="{{ $docBrandLogo['url'] }}" alt="{{ $docBrandLogo['alt'] ?? 'LankaRide' }}" style="max-height: 40px; width: auto; margin-bottom: 8px;">
         @endif
-        <h1>{{ $siteIdentity['name'] ?? config('app.name', 'Spinellanka') }}</h1>
+        <h1>{{ $siteIdentity['name'] ?? config('app.name', 'LankaRide') }}</h1>
         <p>{{ $siteIdentity['tagline'] ?? 'Premium Island Mobility & Chauffeured Tours' }}</p>
         @if($docAddress)
           <p>{{ $docAddress }}</p>
@@ -300,11 +300,11 @@
 
     <div class="footer-section">
       <div>
-        <p style="margin: 0 0 2px;">Thank you for travelling with Spinellanka.</p>
+        <p style="margin: 0 0 2px;">Thank you for travelling with LankaRide.</p>
         <p style="margin: 0;">This digital financial document is tamper-evident and generated automatically upon payment settlement.</p>
       </div>
       <div style="text-align: right;">
-        <span style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 2px;">Verification Checksum (SHA-256):</span>
+        <span style="font-size: 14px; color: #475569; display: block; margin-bottom: 2px;">Verification Checksum (SHA-256):</span>
         <div class="checksum-box">{{ $checksum }}</div>
       </div>
     </div>

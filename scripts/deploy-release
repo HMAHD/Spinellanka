@@ -6,6 +6,7 @@
 #
 
 set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 BASE_DIR="${SPINELLANKA_BASE_DIR:-}"
 PHP_BIN="${CPANEL_PHP_BIN:-${PHP_BIN:-php}}"
@@ -91,7 +92,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-printf '=== Starting Spinellanka Release Activation: %s ===\n' "$RELEASE_ID"
+printf '=== Starting LankaRide Release Activation: %s ===\n' "$RELEASE_ID"
 
 # 2. Cryptographic Checksum Validation in staging (BEFORE unpacking)
 printf 'Validating release archive checksum...\n'
@@ -203,38 +204,15 @@ printf 'Verifying release health...\n'
 # Exit maintenance mode before health check
 (cd "$BASE_DIR/current" && "$PHP_BIN" artisan up 2>/dev/null || true)
 
-HEALTH_FAILED=false
-verify_route() {
-    local route="$1"
-    local desc="$2"
-    printf '  Checking %s (%s)... ' "$desc" "$route"
-    
-    # Internal CLI HTTP route test using php artisan test or cURL / php built-in server
-    local status
-    status=$("$PHP_BIN" -r '
-        $_SERVER["HTTP_HOST"] = "localhost";
-        $_SERVER["REQUEST_URI"] = "'"$route"'";
-        $_SERVER["REQUEST_METHOD"] = "GET";
-        require "'"$BASE_DIR"'/current/public/index.php";
-    ' >/dev/null 2>&1 && echo "200" || echo "FAIL")
-    
-    if [[ "$status" == "200" ]]; then
-        printf 'OK\n'
-    else
-        printf 'FAILED\n'
-        HEALTH_FAILED=true
-    fi
-}
-
-# Run health verification against Phase 01 routes
-verify_route "/up" "Laravel /up health check"
-verify_route "/" "Public home route"
-verify_route "/services/airport_pickup" "Public service route"
-
-if [[ "$HEALTH_FAILED" == "true" ]]; then
+if ! (cd "$BASE_DIR/current" && "$PHP_BIN" "$SCRIPT_DIR/check-release.php"); then
     printf 'CRITICAL ERROR: Release health checks failed post-activation!\n' >&2
-    printf 'Initiating automated rollback...\n' >&2
-    "$BASE_DIR/../scripts/rollback-release" --base-dir "$BASE_DIR" --php-bin "$PHP_BIN" || true
+    if [[ "$HAS_ACTIVE_RELEASE" == "true" ]]; then
+        cleanup
+        trap - EXIT INT TERM
+        "$SCRIPT_DIR/rollback-release" --base-dir "$BASE_DIR" --php-bin "$PHP_BIN" || exit 2
+    else
+        unlink "$BASE_DIR/current"
+    fi
     mv "$TARGET_RELEASE_DIR" "$TARGET_RELEASE_DIR.failed"
     exit 2
 fi

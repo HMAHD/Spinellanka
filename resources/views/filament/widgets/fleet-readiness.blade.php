@@ -6,7 +6,7 @@
     >
         <x-slot name="headerEnd">
             <a
-                href="{{ $fleetUrl }}"
+                wire:navigate href="{{ $fleetUrl }}"
                 class="text-xs font-semibold text-primary-700 hover:underline dark:text-primary-400"
             >
                 All vehicles
@@ -29,7 +29,7 @@
                             <div class="min-w-0 flex-1 space-y-0.5">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <a
-                                        href="{{ $row['url'] }}"
+                                        wire:navigate href="{{ $row['url'] }}"
                                         class="text-sm font-semibold text-gray-950 hover:underline dark:text-white"
                                     >
                                         {{ $row['unit'] }}

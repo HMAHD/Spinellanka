@@ -30,6 +30,10 @@ class FakeTransactionalMailer implements TransactionalMailer
 
     public function send(EmailMessage $message): DeliveryResult
     {
+        if (app()->isProduction()) {
+            return DeliveryResult::failed('PROVIDER_DISABLED', 'Configure a live provider before sending notifications.');
+        }
+
         $this->sentMessages[] = $message;
 
         if (! empty($this->resultSequence)) {

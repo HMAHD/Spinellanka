@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Payment;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
@@ -18,8 +19,10 @@ test('payment and document tables migration rolls back cleanly without foreign k
         ->and(Schema::hasTable('financial_documents'))->toBeTrue()
         ->and(Schema::hasTable('document_sequences'))->toBeTrue();
 
-    // Rollback through the payment migration step (13 steps back: 3 installer/review/site-mgmt + 3 Phase 10A + 1 Phase 16 + 3 Phase 15 + 2 Phase 14 + 1 payment)
-    $this->artisan('migrate:rollback --step=13')->assertSuccessful();
+    // Include all later migrations, even as new features add schema changes.
+    $steps = DB::table('migrations')
+        ->where('migration', '>=', '2026_11_26_110000_create_payment_and_document_tables')->count();
+    $this->artisan('migrate:rollback', ['--step' => $steps])->assertSuccessful();
 
     // Assert all tables dropped in reverse dependency order
     expect(Schema::hasTable('document_sequences'))->toBeFalse()

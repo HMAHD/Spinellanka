@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Contact & Inquiries — Spinellanka')
-@section('meta_description', 'Contact the Spinellanka operations desk for advance transport inquiries and travel coordination across Sri Lanka.')
+@section('title', 'Contact & Inquiries — LankaRide')
+@section('meta_description', 'Contact the LankaRide operations desk for advance transport inquiries and travel coordination across Sri Lanka.')
 
 @section('content')
 <main id="main-content" class="content-page">
   <div class="content-stage">
     <header class="content-hero" aria-labelledby="page-title">
-      <a class="back-link" href="{{ route('home') }}">Home</a>
+      <a class="back-link" href="{{ route('booking.ride') }}">Ride</a>
       <h1 id="page-title" tabindex="-1">Contact &amp; Inquiries</h1>
       <p class="content-lead">Our operations desk coordinates advance travel bookings and custom transport requests across Sri Lanka.</p>
     </header>
@@ -56,7 +56,7 @@
           </div>
         @endif
         <p>For questions regarding our four services or vehicle specifications, please review our service overview.</p>
-        <a class="primary-action" href="{{ route('home') }}#service-desk">View available services</a>
+        <a class="primary-action" href="{{ route('booking.ride') }}#service-desk">View available services</a>
       </section>
     </div>
   </div>

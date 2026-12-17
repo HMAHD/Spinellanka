@@ -354,7 +354,7 @@ class RideBookingController extends Controller
 
         $vehicle = Vehicle::where('id', $validated['vehicle_id'])->firstOrFail();
 
-        if (! $vehicle->eligible_for_ride || $vehicle->status !== VehicleStatus::Active || $this->isSyntheticVehicleBlocked($vehicle)) {
+        if ($vehicle->passenger_capacity < $criteria->passengerCount || $vehicle->luggage_capacity < $criteria->luggageCount || ! $vehicle->eligible_for_ride || $vehicle->status !== VehicleStatus::Active || $this->isSyntheticVehicleBlocked($vehicle)) {
             return redirect()->route('booking.ride.vehicles')
                 ->with('error', 'Selected vehicle is not eligible for Ride service.');
         }
@@ -390,6 +390,7 @@ class RideBookingController extends Controller
                 service: ServiceType::Ride,
                 sessionId: $request->session()->getId(),
                 groupId: $groupId,
+                rideInquiry: true,
             );
         } catch (ScheduleConflictException $e) {
             return redirect()->route('booking.ride.vehicles')
@@ -410,6 +411,7 @@ class RideBookingController extends Controller
                     service: ServiceType::Ride,
                     sessionId: $request->session()->getId(),
                     groupId: $groupId,
+                    rideInquiry: true,
                 );
             }
 
@@ -560,7 +562,7 @@ class RideBookingController extends Controller
             'booker_last_name' => ['required', 'string', 'max:128'],
             'booker_phone' => ['required', 'string', 'max:32'],
             'booker_is_whatsapp' => ['nullable', 'boolean'],
-            'booker_email' => ['nullable', 'email', 'max:255'],
+            'booker_email' => ['required', 'email', 'max:255'],
             'booker_marketing_consent' => ['nullable', 'boolean'],
             'lead_traveler_same' => ['nullable', 'boolean'],
             'lead_traveler_first_name' => ['required_if:lead_traveler_same,0', 'nullable', 'string', 'max:128'],

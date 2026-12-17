@@ -19,16 +19,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
-
-it('renders the public home page', function (): void {
-    $this->get(route('home'))
-        ->assertOk()
-        ->assertSee('Sri Lanka, driven around you.')
-        ->assertSee('Ride')
-        ->assertSee('Rent')
-        ->assertSee('Airport Transfer')
-        ->assertSee('Airport Pickup')
-        ->assertDontSee('Trustpilot');
+it('opens Ride directly', function (): void {
+    $ride = route('services.show', ['service' => 'ride']);
+    $this->get('/')->assertRedirect($ride);
+    $this->get('/?utm_source=test&service=rent')->assertRedirect($ride.'?utm_source=test');
+    $this->get($ride)->assertOk()->assertSee('class="brand" href="'.$ride.'"', false)->assertSee('class="footer-brand" href="'.$ride.'"', false);
+    $this->get(route('booking.ride'))->assertOk()->assertSee('LankaRide');
 });
 
 it('styles the utility bar and responsive mobile service navigation', function (): void {
@@ -82,9 +78,8 @@ it('rejects invalid or missing service choices with 404', function (): void {
 });
 
 it('contains no invented fleet facts or pricing promises on public pages', function (): void {
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
-        ->assertSee('Select your service above or check real vehicle availability for your travel dates.')
         ->assertDontSee('No service preselected.')
         ->assertDontSee('class="hero-truth-list"', false)
         ->assertDontSee('Pricing, availability, and booking actions arrive only with verified fleet and provider data.')
@@ -93,17 +88,11 @@ it('contains no invented fleet facts or pricing promises on public pages', funct
         ->assertDontSee('$');
 });
 
-it('selects Ride by default on home launcher with simplified service CTA labels', function (): void {
-    $this->get(route('home'))
-        ->assertOk()
-        ->assertSee('data-hero-service="ride"', false)
-        ->assertSee('aria-pressed="true"', false)
-        ->assertSee('id="home-launcher-form" method="GET"', false)
-        ->assertSee('Check Available Vehicles')
-        ->assertSee('Book a Ride')
-        ->assertSee('Rent a Vehicle')
-        ->assertSee('Book Airport Transfer')
-        ->assertSee('Book Airport Pickup');
+it('opens the route form without a service launcher', function (): void {
+    $this->followingRedirects()->get('/')->assertOk()
+        ->assertSee('id="ride-booking-form"', false)
+        ->assertDontSee('data-marketplace-hero', false)
+        ->assertDontSee('id="home-launcher-form"', false);
 });
 
 it('removes the More dropdown from header navigation and wires conditional WhatsApp link safely', function (): void {
@@ -111,7 +100,7 @@ it('removes the More dropdown from header navigation and wires conditional Whats
         'contact.whatsapp' => '',
     ]);
 
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertDontSee('id="more-menu"', false)
         ->assertDontSee('data-nav-dropdown', false)
@@ -126,7 +115,7 @@ it('removes the More dropdown from header navigation and wires conditional Whats
         'whatsapp.phone_number_id' => '987654321098765',
     ]);
 
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('data-header-whatsapp', false)
         ->assertSee('href="https://wa.me/94713778888"', false)
@@ -135,7 +124,7 @@ it('removes the More dropdown from header navigation and wires conditional Whats
 });
 
 it('displays verified registration numbers in footer and dedicated credits page', function (): void {
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('SLTDA Registration:')
         ->assertSee('SLTDA/SQA/PRO/TA/01174')
@@ -159,7 +148,7 @@ it('ensures service pages show pending status and no mock pricing', function (Se
 })->with(ServiceType::cases());
 
 it('ensures skip-link target exists with accessible focus on home', function (): void {
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('href="#page-title"', false)
         ->assertSee('id="page-title"', false);
@@ -173,22 +162,12 @@ it('ensures skip-link target exists with accessible focus on service pages', fun
 })->with(ServiceType::cases());
 
 it('renders service navigation links in approved presentation order with brand logos', function (): void {
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSeeInOrder(['Ride', 'Rent', 'Airport Transfer', 'Airport Pickup'])
-        ->assertSee('images/brand/spinellanka_logo.png', false)
-        ->assertSee('images/brand/logo4.png', false)
+        ->assertSee('images/brand/lankaride-light.svg', false)
+        ->assertSee('images/brand/lankaride-dark.svg', false)
         ->assertSee('favicon.svg', false);
-});
-
-it('homepage renders the marketplace hero and service order', function (): void {
-    $this->get(route('home'))
-        ->assertOk()
-        ->assertSee('data-marketplace-hero', false)
-        ->assertSee('data-booking-launcher', false)
-        ->assertSeeInOrder(['Ride', 'Rent', 'Airport Transfer', 'Airport Pickup'])
-        ->assertDontSee('Instant Confirmation')
-        ->assertDontSee('Live Flight Tracking');
 });
 
 it('service action planner precedes inventory, reviews, and process', function (): void {
@@ -222,7 +201,7 @@ it('service action planner precedes inventory, reviews, and process', function (
             'Active Ride Promotions',
             'Ride Traveler Reviews',
             'Ride booking rules',
-            'Other Spinellanka services',
+            'Other LankaRide services',
         ]);
 
     $this->get(route('services.show', ['service' => ServiceType::Rent->value]))
@@ -238,7 +217,7 @@ it('service action planner precedes inventory, reviews, and process', function (
 it('assigns unique editorial imagery across starter package cards without cross-card reuse', function (): void {
     app(StarterContentService::class)->install();
 
-    $response = $this->get(route('home'))->assertOk();
+    $response = $this->get(route('deals.index'))->assertOk();
     $html = $response->getContent();
     preg_match_all('/images\/packages\/pkg-[a-z0-9\-]+\.webp/', (string) $html, $matches);
     $uniqueImages = array_values(array_unique($matches[0] ?? []));
@@ -251,7 +230,7 @@ it('renders compact footer payment options strip with allowlisting and productio
     app()->detectEnvironment(fn () => 'staging');
     config(['installer.demo_mode' => true]);
 
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('Payment options')
         ->assertDontSee('Sample settlement options')
@@ -273,7 +252,7 @@ it('renders compact footer payment options strip with allowlisting and productio
         'payments.enabled_methods' => '',
     ]);
 
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertDontSee('id="payment-options"', false)
         ->assertDontSee('Payment options');
@@ -283,7 +262,7 @@ it('renders compact footer payment options strip with allowlisting and productio
         'payments.enabled_methods' => 'google_pay,bank_transfer',
     ]);
 
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertSee('Payment options')
         ->assertSee('images/payments/google_pay.svg', false)
@@ -303,7 +282,7 @@ it('renders review cards with ratings, avatars, verified/sample guards, and empt
         'rating' => 5,
         'title' => 'Smooth Colombo departure',
         'review_text' => 'Clean sedan arrived early in Colombo 03.',
-        'service_type' => ServiceType::AirportTransfer,
+        'service_type' => ServiceType::Ride,
         'source' => ReviewSource::Direct,
         'status' => ReviewStatus::Published,
         'is_featured' => true,
@@ -325,7 +304,7 @@ it('renders review cards with ratings, avatars, verified/sample guards, and empt
         'is_sample' => true,
     ]);
 
-    $this->get(route('home'))
+    $this->get(route('services.show', 'ride'))
         ->assertOk()
         ->assertSee('Amaya Perera')
         ->assertSee('5 out of 5 stars')
@@ -337,7 +316,7 @@ it('renders review cards with ratings, avatars, verified/sample guards, and empt
     app()->detectEnvironment(fn () => 'production');
     config(['installer.demo_mode' => false]);
 
-    $this->get(route('home'))
+    $this->get(route('services.show', 'ride'))
         ->assertOk()
         ->assertSee('Amaya Perera')
         ->assertDontSee('Sample Traveler')
@@ -345,7 +324,7 @@ it('renders review cards with ratings, avatars, verified/sample guards, and empt
 });
 
 it('public pages do not inherit unsupported reference claims', function (): void {
-    foreach ([route('home'), route('services.show', ['service' => ServiceType::Ride->value])] as $url) {
+    foreach ([route('booking.ride'), route('services.show', ['service' => ServiceType::Ride->value])] as $url) {
         $this->get($url)
             ->assertOk()
             ->assertDontSee('Instant Confirmation')
@@ -356,12 +335,7 @@ it('public pages do not inherit unsupported reference claims', function (): void
     }
 });
 
-it('renders bounded route map surfaces on criteria and service pages with origin-only referrer policy while keeping home strict no-referrer', function (): void {
-    $this->get(route('home'))
-        ->assertOk()
-        ->assertSee('<meta name="referrer" content="no-referrer">', false)
-        ->assertDontSee('data-booking-route-map', false);
-
+it('renders bounded route map surfaces on criteria and service pages with origin-only referrer policy', function (): void {
     foreach (ServiceType::cases() as $service) {
         $this->get(route('services.show', ['service' => $service->value]))
             ->assertOk()
@@ -383,15 +357,14 @@ it('renders bounded route map surfaces on criteria and service pages with origin
 it('omits the public staging banner and seeds default staging admin, whatsapp, payment options, and fleet/chauffeur images', function (): void {
     app()->call([app(StagingSyntheticFixturesSeeder::class), 'run']);
 
-    $this->get(route('home'))
+    $this->get(route('booking.ride'))
         ->assertOk()
         ->assertDontSee('Staging synthetic demo fixtures active')
         ->assertDontSee('demo-ribbon', false)
         ->assertDontSee('badge-demo', false)
         ->assertSee('data-header-whatsapp', false)
-        ->assertSee('images/fleet/fleet-sedan-axio.png', false)
-        ->assertSee('images/chauffeurs/chauffeur-01.png', false)
         ->assertSee('Payment options');
+    $this->get(route('services.show', 'ride'))->assertOk()->assertSee('data-review-card', false);
 
     $admin = User::query()->where('email', 'admin@gmail.com')->first();
     expect($admin)->not->toBeNull()

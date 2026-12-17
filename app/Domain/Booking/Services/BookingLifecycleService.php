@@ -256,13 +256,12 @@ class BookingLifecycleService
                 );
 
                 if ($booking->scheduleBlock->group_id) {
-                    VehicleScheduleBlock::where('group_id', $booking->scheduleBlock->group_id)
+                    $legs = VehicleScheduleBlock::where('group_id', $booking->scheduleBlock->group_id)
                         ->where('id', '!=', $booking->scheduleBlock->id)
-                        ->where('status', ScheduleBlockStatus::Active->value)
-                        ->update([
-                            'kind' => ScheduleBlockKind::ConfirmedBooking->value,
-                            'expires_at' => null,
-                        ]);
+                        ->where('status', ScheduleBlockStatus::Active->value)->get();
+                    foreach ($legs as $leg) {
+                        $this->availabilityService->confirmSubmittedBlock($leg, $staff, $overrideReason);
+                    }
                 }
             }
 
@@ -645,7 +644,7 @@ class BookingLifecycleService
                     'customer_name' => $travelerName,
                     'recipient' => $recipient,
                     'review_url' => route('reviews.submit', ['token' => $review->invitation_token]),
-                    'trustpilot_url' => 'https://www.trustpilot.com/review/spinellanka.com',
+                    'trustpilot_url' => 'https://www.trustpilot.com/review/lankaride.lk',
                 ],
                 idempotencyKey: "evt_booking_{$lockedBooking->id}_review_invited_v1"
             );

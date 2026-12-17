@@ -308,6 +308,7 @@ test('submitting after hold expires redirects cleanly to vehicles with error fla
     // Submit request after hold expiration
     $response = $this->post(route('booking.airport-pickup.submit'), [
         'booker_first_name' => 'Amelia',
+        'booker_email' => 'guest@example.test',
         'booker_last_name' => 'Earhart',
         'booker_phone' => '+447700900555',
         'booker_is_whatsapp' => '1',

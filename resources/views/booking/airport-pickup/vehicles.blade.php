@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Select Vehicle — Airport Pickup — Spinellanka')
+@section('title', 'Select Vehicle — Airport Pickup — LankaRide')
 @section('meta_description', 'Choose your exact vehicle for airport pickup from Bandaranaike International Airport.')
 
 @section('content')
@@ -8,7 +8,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('booking.airport-pickup') }}">Flight Details</a> &rsaquo;
         <span aria-current="page">Select Vehicle</span>
       </nav>

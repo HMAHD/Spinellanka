@@ -81,9 +81,9 @@ class ProviderSettings extends Page
         $keysByGroup = [
             'maps' => ['maps.provider', 'maps.api_key', 'maps.allowed_origin', 'maps.timeout_seconds'],
             'map_tiles' => ['map_tiles.provider', 'map_tiles.url', 'map_tiles.attribution', 'map_tiles.max_zoom'],
-            'whatsapp' => ['whatsapp.provider', 'whatsapp.phone_number_id', 'whatsapp.system_user_token', 'whatsapp.api_version', 'whatsapp.support_contact'],
-            'mailer' => ['mailer.provider', 'mailer.server_token', 'mailer.from_address', 'mailer.from_name'],
-            'payments' => ['payments.gateway', 'payments.payhere_merchant_id', 'payments.payhere_merchant_secret', 'payments.payhere_sandbox', 'payments.enabled_methods'],
+            'whatsapp' => ['whatsapp.provider', 'whatsapp.staff_alert', 'whatsapp.phone_number_id', 'whatsapp.system_user_token', 'whatsapp.api_version', 'whatsapp.support_contact'],
+            'mailer' => ['mailer.provider', 'mailer.staff_alert', 'mailer.server_token', 'mailer.from_address', 'mailer.from_name'],
+            'payments' => ['payments.enabled', 'payments.gateway', 'payments.payhere_merchant_id', 'payments.payhere_merchant_secret', 'payments.payhere_sandbox', 'payments.enabled_methods'],
             'analytics' => ['analytics.provider', 'analytics.plausible_domain', 'analytics.plausible_script_url'],
             'error_reporting' => ['error_reporting.sentry_dsn'],
             'backups' => ['backups.off_host_disk'],
@@ -138,7 +138,7 @@ class ProviderSettings extends Page
                 ->action(function (array $data, SiteSettingsService $settingsService): void {
                     $actor = $this->authorizeAndReauth('settings.site');
                     $this->persistGroup($settingsService, 'site', [
-                        'site.name' => $data['name'] ?? 'Spinellanka',
+                        'site.name' => $data['name'] ?? 'LankaRide',
                         'site.tagline' => $data['tagline'] ?? '',
                         'site.base_url' => $data['base_url'] ?? 'http://localhost',
                         'site.timezone' => 'Asia/Colombo',
@@ -299,6 +299,10 @@ class ProviderSettings extends Page
                         ->label('Meta Graph API Version')
                         ->default($settings->get('whatsapp.api_version', 'v21.0'))
                         ->required(),
+                    TextInput::make('staff_alert')
+                        ->label('Operations WhatsApp with country code')
+                        ->tel()->regex('/^\+[1-9][0-9]{7,14}$/')
+                        ->default($settings->get('whatsapp.staff_alert')),
                     TextInput::make('support_contact')
                         ->label('Template Support Contact Label')
                         ->default($settings->get('whatsapp.support_contact')),
@@ -307,6 +311,7 @@ class ProviderSettings extends Page
                 ->action(function (array $data, SiteSettingsService $settingsService): void {
                     $actor = $this->authorizeAndReauth('settings.whatsapp');
                     $payload = [
+                        'whatsapp.staff_alert' => $data['staff_alert'] ?? null,
                         'whatsapp.provider' => $data['provider'] ?? 'fake',
                         'whatsapp.phone_number_id' => $data['phone_number_id'] ?? null,
                         'whatsapp.api_version' => $data['api_version'] ?? 'v21.0',
@@ -338,21 +343,26 @@ class ProviderSettings extends Page
                         ->revealable(false)
                         ->placeholder('Leave blank to retain stored token')
                         ->helperText('Current status: '.$settings->describeSetting('mailer.server_token')['masked']),
+                    TextInput::make('staff_alert')
+                        ->label('Operations email for inquiries')
+                        ->email()
+                        ->default($settings->get('mailer.staff_alert')),
                     TextInput::make('from_address')
                         ->label('Sender Address')
                         ->email()
                         ->default($settings->get('mailer.from_address')),
                     TextInput::make('from_name')
                         ->label('Sender Display Name')
-                        ->default($settings->get('mailer.from_name', 'Spinellanka')),
+                        ->default($settings->get('mailer.from_name', 'LankaRide')),
                     $this->reauthField(),
                 ])
                 ->action(function (array $data, SiteSettingsService $settingsService): void {
                     $actor = $this->authorizeAndReauth('settings.mailer');
                     $payload = [
+                        'mailer.staff_alert' => $data['staff_alert'] ?? null,
                         'mailer.provider' => $data['provider'] ?? 'fake',
                         'mailer.from_address' => $data['from_address'] ?? null,
-                        'mailer.from_name' => $data['from_name'] ?? 'Spinellanka',
+                        'mailer.from_name' => $data['from_name'] ?? 'LankaRide',
                     ];
                     if (filled($data['server_token'] ?? null)) {
                         $payload['mailer.server_token'] = $data['server_token'];
@@ -366,6 +376,10 @@ class ProviderSettings extends Page
                 ->requiresConfirmation()
                 ->modalHeading('Hosted Payment Gateway')
                 ->form([
+                    Toggle::make('enabled')
+                        ->label('Enable online payments')
+                        ->helperText('Allow PayHere checkout after proposal acceptance. Switch off to keep taking inquiries only.')
+                        ->default($settings->getBool('payments.enabled', false)),
                     Select::make('gateway')
                         ->label('Gateway')
                         ->options([
@@ -410,6 +424,7 @@ class ProviderSettings extends Page
                     $actor = $this->authorizeAndReauth('settings.payments');
                     $methods = array_values(array_filter(array_map('strval', is_array($data['enabled_methods'] ?? null) ? $data['enabled_methods'] : [])));
                     $payload = [
+                        'payments.enabled' => (bool) ($data['enabled'] ?? false),
                         'payments.gateway' => $data['gateway'] ?? 'fake',
                         'payments.payhere_merchant_id' => $data['payhere_merchant_id'] ?? null,
                         'payments.payhere_sandbox' => (bool) ($data['payhere_sandbox'] ?? true),
@@ -417,6 +432,16 @@ class ProviderSettings extends Page
                     ];
                     if (filled($data['payhere_merchant_secret'] ?? null)) {
                         $payload['payments.payhere_merchant_secret'] = $data['payhere_merchant_secret'];
+                    }
+                    if ($payload['payments.enabled'] && (
+                        $payload['payments.gateway'] !== 'payhere'
+                        || blank($payload['payments.payhere_merchant_id'])
+                        || blank($payload['payments.payhere_merchant_secret'] ?? $settingsService->get('payments.payhere_merchant_secret'))
+                        || (app()->isProduction() && $payload['payments.payhere_sandbox'])
+                    )) {
+                        Notification::make()->danger()->title('Configure PayHere credentials first. Production requires live mode.')->send();
+
+                        return;
                     }
                     $this->persistGroup($settingsService, 'payments', $payload, $actor);
                 }),
@@ -539,6 +564,7 @@ class ProviderSettings extends Page
                 'action' => 'configure_whatsapp',
                 'items' => [
                     $settings->describeSetting('whatsapp.provider'),
+                    $settings->describeSetting('whatsapp.staff_alert'),
                     $settings->describeSetting('whatsapp.phone_number_id'),
                     $settings->describeSetting('whatsapp.system_user_token'),
                     $settings->describeSetting('whatsapp.api_version'),
@@ -551,6 +577,7 @@ class ProviderSettings extends Page
                 'action' => 'configure_mailer',
                 'items' => [
                     $settings->describeSetting('mailer.provider'),
+                    $settings->describeSetting('mailer.staff_alert'),
                     $settings->describeSetting('mailer.server_token'),
                     $settings->describeSetting('mailer.from_address'),
                 ],
@@ -561,6 +588,7 @@ class ProviderSettings extends Page
                 'title' => 'Hosted Payments',
                 'action' => 'configure_payments',
                 'items' => [
+                    $settings->describeSetting('payments.enabled'),
                     $settings->describeSetting('payments.gateway'),
                     $settings->describeSetting('payments.payhere_merchant_id'),
                     $settings->describeSetting('payments.payhere_merchant_secret'),

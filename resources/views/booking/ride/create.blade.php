@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Book a Ride — Spinellanka')
+@section('title', 'Book a Ride — LankaRide')
 @section('meta_description', 'Book a chauffeured point-to-point journey or multi-stop ride across Sri Lanka with exact-vehicle selection and transparent pricing.')
 @section('referrer_policy', 'origin')
 
@@ -9,7 +9,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('services.show', ['service' => 'ride']) }}">Chauffeured Ride</a> &rsaquo;
         <span aria-current="page">Book</span>
       </nav>
@@ -333,7 +333,7 @@
           <h2 class="sidebar-title">What is Included</h2>
           <ul class="policy-list">
             <li><strong>Exact Vehicle:</strong> You select the exact unit (make, model, license plate) with verified luggage capacity.</li>
-            <li><strong>Dedicated Chauffeur:</strong> English-speaking permanent chauffeur vetted by Spinellanka operations.</li>
+            <li><strong>Dedicated Chauffeur:</strong> English-speaking permanent chauffeur vetted by LankaRide operations.</li>
             <li><strong>Route Coordination:</strong> Expressway routing preference and itemized charges are confirmed during availability review.</li>
             <li><strong>Grace Period:</strong> 45-minute courtesy waiting at pickup origin before no-show fee applies.</li>
             <li><strong>Route Policy:</strong> {{ config('booking.ride.route_change_policy') }}</li>

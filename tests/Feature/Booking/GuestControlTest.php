@@ -28,6 +28,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    config(['services.payment.enabled' => true, 'services.payment.gateway' => 'payhere',
+        'services.payhere.merchant_id' => 'test-id', 'services.payhere.merchant_secret' => 'test-secret',
+        'services.payhere.sandbox' => true]);
     $this->seed();
     $this->guestControlService = app(GuestControlService::class);
     $this->availabilityService = app(AvailabilityService::class);

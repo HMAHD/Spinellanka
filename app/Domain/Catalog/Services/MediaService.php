@@ -32,7 +32,7 @@ class MediaService
         }
 
         $hash = hash_file('sha256', (string) $file->getRealPath());
-        $ext = $file->getClientOriginalExtension() ?: 'jpg';
+        $ext = $file->extension() ?: 'jpg';
         $quarantinePath = "quarantine/vehicles/{$vehicle->id}/{$hash}.{$ext}";
 
         Storage::disk('local')->putFileAs("quarantine/vehicles/{$vehicle->id}", $file, "{$hash}.{$ext}");

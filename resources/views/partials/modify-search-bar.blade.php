@@ -1,7 +1,7 @@
 @php
   /** @var array<int, array{label: string, value: string}> $pills */
   $summaryLabel = $summaryLabel ?? 'Selected search criteria';
-  $editUrl = $editUrl ?? route('home');
+  $editUrl = $editUrl ?? route('booking.ride');
   $editLabel = $editLabel ?? 'Modify search';
 @endphp
 

@@ -15,7 +15,7 @@ class ManageDeals extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            CreateAction::make()->mutateDataUsing(fn (array $data) => DealResource::preparePhoto($data)),
         ];
     }
 }

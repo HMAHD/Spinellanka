@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0C1445">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
-  <title>@yield('title', 'Driver Trip Portal') | Spinellanka Operations</title>
+  <title>@yield('title', 'Driver Trip Portal') | LankaRide Operations</title>
 
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   <style>
@@ -108,8 +108,8 @@
     <header class="driver-header" role="banner">
       <div>
         <div style="display:flex; align-items:center; gap:.7rem;">
-          <img src="{{ asset('images/spinellanka-logo.png') }}" alt="" width="110" height="24" style="width:110px; height:auto; object-fit:contain;">
-          <div><h1>Spinellanka Operations</h1><span style="font-size: 0.75rem; color: #dbe4ff;">Driver trip</span></div>
+          <img src="{{ asset('images/brand/lankaride-dark.svg') }}" alt="" width="110" height="19" style="width:110px; height:auto; object-fit:contain;">
+          <div><h1>LankaRide Operations</h1><span style="font-size: 0.75rem; color: #dbe4ff;">Driver trip</span></div>
         </div>
       </div>
       <div class="badge" aria-label="Security: Ephemeral encrypted token">Secure Link</div>
@@ -138,7 +138,7 @@
     </main>
 
     <footer class="driver-footer" role="contentinfo">
-      <div>Spinellanka &middot; Private trip access</div>
+      <div>LankaRide &middot; Private trip access</div>
     </footer>
   </div>
 

@@ -273,7 +273,7 @@ class InstallationService
 
         DB::transaction(function () use ($data, $owner): void {
             $this->settingsService->saveGroup('site', [
-                'site.name' => $data['site_name'] ?? 'Spinellanka',
+                'site.name' => $data['site_name'] ?? 'LankaRide',
                 'site.tagline' => $data['site_tagline'] ?? 'Advance-booked transport in Sri Lanka',
                 'site.base_url' => $data['base_url'] ?? config('app.url', 'http://localhost'),
                 'site.timezone' => 'Asia/Colombo',
@@ -311,7 +311,7 @@ class InstallationService
             $this->auditService->record(
                 action: 'installer.completed',
                 actor: $owner,
-                summary: 'Spinellanka installation completed and installer permanently locked',
+                summary: 'LankaRide installation completed and installer permanently locked',
                 metadata: [
                     'owner_email' => $owner->email,
                     'mfa_policy' => $mfaPolicy,

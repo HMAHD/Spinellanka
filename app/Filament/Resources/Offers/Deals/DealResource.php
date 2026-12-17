@@ -8,6 +8,7 @@ use App\Domain\Audit\Services\AuditService;
 use App\Domain\Booking\Enums\DealStatus;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Identity\Permission;
+use App\Filament\Concerns\PhotoField;
 use App\Filament\Resources\Offers\Deals\Pages\ManageDeals;
 use App\Models\Deal;
 use App\Models\User;
@@ -24,6 +25,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Image;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -69,6 +71,26 @@ class DealResource extends Resource
         return static::canViewAny();
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function preparePhoto(array $data): array
+    {
+        if (filled($data['deal_photo'] ?? null)) {
+            $data['image_path'] = 'storage/'.$data['deal_photo'];
+            $data['image_approver'] = auth()->user()->name;
+            $data['image_approved_at'] = now();
+        } elseif ($data['remove_photo'] ?? false) {
+            foreach (['image_path', 'image_approver', 'image_approved_at', 'image_alt', 'image_source'] as $key) {
+                $data[$key] = null;
+            }
+        }
+        unset($data['deal_photo'], $data['remove_photo']);
+
+        return $data;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -103,26 +125,23 @@ class DealResource extends Resource
                             ->nullable(),
                     ]),
 
-                Section::make('Approved Fleet Media')
+                Section::make('Deal photo')
                     ->schema([
-                        TextInput::make('image_path')
-                            ->label('Approved Photo URL / Path')
-                            ->maxLength(500)
-                            ->nullable(),
+                        Image::make(
+                            fn (?Deal $record) => asset(ltrim((string) $record?->image_path, '/')), 'Current deal photo'
+                        )->imageHeight('10rem')->visible(fn (?Deal $record) => filled($record?->image_path)),
+                        PhotoField::make('deal_photo', 'Upload or replace approved photo')
+                            ->disk('public')->directory('deals')->visibility('public')
+                            ->helperText('Saving approves the uploaded image for public use under your name. JPEG, PNG or WebP, up to 5 MB.'),
+                        Toggle::make('remove_photo')->label('Remove current photo and use default artwork')
+                            ->visible(fn (?Deal $record) => filled($record?->image_path)),
                         TextInput::make('image_alt')
-                            ->label('Image Alt Text')
+                            ->label('Image Alt Text')->requiredWith('deal_photo')
                             ->maxLength(255)
                             ->nullable(),
                         TextInput::make('image_source')
                             ->label('Photo Attribution / Source')
                             ->maxLength(255)
-                            ->nullable(),
-                        TextInput::make('image_approver')
-                            ->label('Approved By (Staff Name)')
-                            ->maxLength(255)
-                            ->nullable(),
-                        DateTimePicker::make('image_approved_at')
-                            ->label('Approval Timestamp')
                             ->nullable(),
                     ]),
 
@@ -133,7 +152,7 @@ class DealResource extends Resource
                             ->default(DealStatus::Draft->value)
                             ->required(),
                         Toggle::make('is_featured')
-                            ->label('Feature on Homepage')
+                            ->label('Feature this deal')
                             ->default(false),
                         TextInput::make('priority')
                             ->numeric()
@@ -224,7 +243,7 @@ class DealResource extends Resource
                             ->success()
                             ->send();
                     }),
-                EditAction::make(),
+                EditAction::make()->mutateDataUsing(fn (array $data) => static::preparePhoto($data)),
                 ActionGroup::make([
                     DeleteAction::make(),
                 ])->label('More'),

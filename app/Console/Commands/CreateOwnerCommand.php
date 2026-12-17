@@ -23,7 +23,7 @@ class CreateOwnerCommand extends Command
 
     public function handle(AuditService $auditService): int
     {
-        $this->info('Spinellanka — Staff Owner Provisioning');
+        $this->info('LankaRide — Staff Owner Provisioning');
 
         // Check if an active owner already exists
         $existingOwnerCount = User::role(Role::OwnerAdmin->value)

@@ -80,6 +80,7 @@ class ProviderReadinessService
                 'state' => ($whatsappProvider === 'meta_whatsapp' && $metaPhoneSet && $metaTokenSet) ? 'Sandbox/Live Ready' : 'Disabled Fallback (Fake)',
                 'missing_keys' => array_values(array_filter([
                     $whatsappProvider === 'meta_whatsapp' ? null : 'WHATSAPP_PROVIDER',
+                    filled($runtime->staffWhatsapp()) ? null : 'STAFF_ALERT_WHATSAPP',
                     $metaPhoneSet ? null : 'META_WHATSAPP_PHONE_NUMBER_ID',
                     $metaTokenSet ? null : 'META_WHATSAPP_SYSTEM_USER_TOKEN',
                 ])),
@@ -91,14 +92,15 @@ class ProviderReadinessService
                 'state' => ($mailerProvider === 'postmark' && $postmarkTokenSet) ? 'Sandbox/Live Ready' : 'Blocked / Disabled (Fake)',
                 'missing_keys' => array_values(array_filter([
                     $mailerProvider === 'postmark' ? null : 'TRANSACTIONAL_MAILER_PROVIDER',
+                    filled($runtime->staffEmail()) ? null : 'STAFF_ALERT_EMAIL',
                     $postmarkTokenSet ? null : 'POSTMARK_SERVER_TOKEN',
                 ])),
-                'notes' => 'Awaiting verified client sending domain & Postmark token.',
+                'notes' => 'Verify the Postmark sender and operations inbox before launch.',
             ],
             [
                 'capability' => 'Hosted Payments',
                 'provider' => $paymentGateway,
-                'state' => ($paymentGateway === 'payhere' && $payhereIdSet && $payhereSecretSet) ? 'Sandbox Ready' : 'Blocked / Disabled (Fake)',
+                'state' => $runtime->onlinePaymentsEnabled() ? ($runtime->payhereSandbox() ? 'Sandbox Ready' : 'Live') : 'Online payments disabled',
                 'missing_keys' => array_values(array_filter([
                     $paymentGateway === 'payhere' ? null : 'PAYMENT_GATEWAY',
                     $payhereIdSet ? null : 'PAYHERE_MERCHANT_ID',

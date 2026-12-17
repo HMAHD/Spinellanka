@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Traveler Details — Chauffeured Ride — Spinellanka')
+@section('title', 'Traveler Details — Chauffeured Ride — LankaRide')
 @section('meta_description', 'Provide traveler contact and itinerary verification details.')
 
 @section('content')
@@ -8,7 +8,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('booking.ride') }}">Ride Details</a> &rsaquo;
         <span aria-current="page">Traveler Details</span>
       </nav>
@@ -74,8 +74,8 @@
               </div>
 
               <div class="form-group">
-                <label for="booker_email">Email Address (Optional)</label>
-                <input type="email" id="booker_email" name="booker_email" value="{{ old('booker_email') }}" placeholder="name@example.com" autocomplete="email" inputmode="email" enterkeyhint="next" class="form-input @error('booker_email') is-invalid @enderror">
+                <label for="booker_email">Email address (required)</label>
+                <input type="email" id="booker_email" name="booker_email" required value="{{ old('booker_email') }}" placeholder="name@example.com" autocomplete="email" inputmode="email" enterkeyhint="next" class="form-input @error('booker_email') is-invalid @enderror">
                 <small class="form-hint">For receiving reference link &amp; itinerary summary.</small>
                 @error('booker_email') <span class="form-error">{{ $message }}</span> @enderror
               </div>
@@ -161,7 +161,7 @@
 
           <div class="form-actions" style="margin-top: 1.5rem;">
             <button type="submit" class="primary-button submit-btn">
-              Submit Advance Ride Request &rarr;
+              Send Inquiry &rarr;
             </button>
           </div>
         </form>
@@ -176,6 +176,16 @@
             <div class="itinerary-row">
               <span class="itinerary-label">Origin:</span>
               <span class="itinerary-val">{{ $criteria->originText }}</span>
+            </div>
+            @php
+              $distance = $criteria->outboundDistanceKm;
+              if ($criteria->hasReturn) {
+                  $distance = isset($distance, $criteria->returnDistanceKm) ? $distance + $criteria->returnDistanceKm : null;
+              }
+            @endphp
+            <div class="itinerary-row">
+              <span class="itinerary-label">Estimated distance{{ $criteria->hasReturn ? ' (round trip)' : '' }}</span>
+              <span class="itinerary-val">{{ $distance > 0 ? number_format($distance, 1).' km' : 'To be confirmed' }}</span>
             </div>
             @if(!empty($criteria->stops))
               <div class="itinerary-row">

@@ -1,6 +1,6 @@
 @extends('install.layout')
 
-@section('title', 'Spinellanka Guided Installation')
+@section('title', 'LankaRide Guided Installation')
 
 @section('install_content')
   <nav aria-label="Installation steps">
@@ -183,7 +183,7 @@
 
         <div class="install-field">
           <label for="site_name">Site / Brand Name</label>
-          <input id="site_name" name="site_name" type="text" value="{{ old('site_name', config('app.name', 'Spinellanka')) }}" required maxlength="120">
+          <input id="site_name" name="site_name" type="text" value="{{ old('site_name', config('app.name', 'LankaRide')) }}" required maxlength="120">
         </div>
 
         <div class="install-field">
@@ -193,7 +193,7 @@
 
         <div class="install-field">
           <label for="base_url">Canonical Base URL</label>
-          <input id="base_url" name="base_url" type="url" value="{{ old('base_url', config('app.url', 'https://spinellanka.com')) }}" required maxlength="255">
+          <input id="base_url" name="base_url" type="url" value="{{ old('base_url', config('app.url', 'https://lankaride.lk')) }}" required maxlength="255">
         </div>
 
         <div class="install-field">
@@ -238,7 +238,7 @@
         </div>
 
         <div style="margin-bottom: 1.25rem; display: flex; align-items: flex-start; gap: 0.625rem;">
-          <input id="install_starter_content" type="checkbox" name="install_starter_content" value="1" @checked(old('install_starter_content', true)) style="margin-top: 0.25rem; width: 1.125rem; height: 1.125rem;">
+          <input id="install_starter_content" type="checkbox" name="install_starter_content" value="1" @checked(old('install_starter_content', false)) style="margin-top: 0.25rem; width: 1.125rem; height: 1.125rem;">
           <label for="install_starter_content" style="font-size: 0.9375rem;">
             <strong>Install production-safe starter packages &amp; offers (marked Sample)</strong><br>
             <span class="install-hint">Installs idempotent route templates labeled <em>Sample</em> without creating fake bookings, vehicles, drivers, prices, or reviews.</span>

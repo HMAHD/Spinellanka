@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $service->label().' — Spinellanka')
+@section('title', $service->label().' — LankaRide')
 @section('meta_description', $service->summary())
 @section('referrer_policy', 'origin')
 
@@ -50,7 +50,7 @@
 
       <div class="surface-banner-content">
         <div>
-          <a class="back-link back-link-on-dark" href="{{ route('home') }}#service-desk">&larr; All services</a>
+          <a class="back-link back-link-on-dark" href="{{ route('booking.ride') }}#service-desk">&larr; All services</a>
           <h1 id="page-title" tabindex="-1">{{ $service->label() }}</h1>
           <p class="surface-banner-lead">{{ $service->summary() }}</p>
         </div>
@@ -404,7 +404,7 @@
           ],
           \App\Domain\Booking\ServiceType::Rent => [
             [
-              'label' => 'Spinellanka Head Office, Colombo 03',
+              'label' => 'LankaRide Head Office, Colombo 03',
               'place_id' => null,
               'latitude' => 6.9129,
               'longitude' => 79.8507,
@@ -469,7 +469,7 @@
     <section class="section" aria-labelledby="other-services-title">
       <div class="section-head">
         <div>
-          <h2 id="other-services-title">Other Spinellanka services</h2>
+          <h2 id="other-services-title">Other LankaRide services</h2>
           <p class="section-subnote">Explore another advance transport mode</p>
         </div>
       </div>

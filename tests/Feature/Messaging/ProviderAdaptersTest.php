@@ -53,7 +53,7 @@ test('MetaWhatsAppSender formats valid Meta Graph API v21.0 payload and strips n
             'reference' => 'SPL-123',
             'service_title' => 'Airport Pickup',
             'service_start' => 'Fri, 28 Nov 14:00',
-            'status_url' => 'https://spinellanka.com/status/123',
+            'status_url' => 'https://lankaride.lk/status/123',
         ],
     );
 
@@ -96,7 +96,7 @@ test('MetaWhatsAppSender formats canonical positional parameters for booking_con
             'reference' => 'SPL-CONF-99',
             'vehicle_display' => 'Toyota KDH Luxury',
             'service_start' => 'Sat, 29 Nov 10:00',
-            'status_url' => 'https://spinellanka.com/status/token99',
+            'status_url' => 'https://lankaride.lk/status/token99',
         ],
     );
 
@@ -111,7 +111,7 @@ test('MetaWhatsAppSender formats canonical positional parameters for booking_con
             && $params[1]['text'] === 'SPL-CONF-99'
             && $params[2]['text'] === 'Toyota KDH Luxury'
             && $params[3]['text'] === 'Sat, 29 Nov 10:00'
-            && $params[4]['text'] === 'https://spinellanka.com/status/token99';
+            && $params[4]['text'] === 'https://lankaride.lk/status/token99';
     });
 });
 
@@ -246,12 +246,12 @@ test('PostmarkTransactionalMailer formats Postmark payload and sends request', f
 
     $mailer = new PostmarkTransactionalMailer(
         serverToken: 'mock-postmark-token-xyz',
-        senderEmail: 'dispatch@spinellanka.com',
+        senderEmail: 'dispatch@lankaride.lk',
     );
 
     $message = new EmailMessage(
         recipientEmail: 'guest@example.com',
-        subject: 'Spinellanka: Advance Request Received — SPL-123',
+        subject: 'LankaRide: Advance Request Received — SPL-123',
         templateName: 'booking_submitted_v1',
         templateParams: [
             'customer_name' => 'Michael',
@@ -269,7 +269,7 @@ test('PostmarkTransactionalMailer formats Postmark payload and sends request', f
         $body = $request->data();
 
         return $request->url() === 'https://api.postmarkapp.com/email'
-            && $body['From'] === 'dispatch@spinellanka.com'
+            && $body['From'] === 'dispatch@lankaride.lk'
             && $body['To'] === 'guest@example.com'
             && str_contains($body['TextBody'], 'Dear Michael')
             && str_contains($body['TextBody'], 'Reference: SPL-123')
@@ -286,7 +286,7 @@ test('PostmarkTransactionalMailer returns unknown status on socket timeout', fun
 
     $mailer = new PostmarkTransactionalMailer(
         serverToken: 'mock-postmark-token-xyz',
-        senderEmail: 'dispatch@spinellanka.com',
+        senderEmail: 'dispatch@lankaride.lk',
     );
 
     $message = new EmailMessage(

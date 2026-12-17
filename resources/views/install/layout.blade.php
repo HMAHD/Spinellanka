@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>@yield('title', 'Spinellanka Installation')</title>
+  <title>@yield('title', 'LankaRide Installation')</title>
   <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   <style>
@@ -251,7 +251,7 @@
     <div class="install-wrap">
       <header class="install-header">
         <div>
-          <h1 class="install-header-title">Spinellanka Deployment Installer</h1>
+          <h1 class="install-header-title">LankaRide Deployment Installer</h1>
           <p style="margin: 0.25rem 0 0; font-size: 0.875rem; color: #e2e8f0;">
             One-time setup wizard &bull; Schedule authority fixed to Asia/Colombo
           </p>

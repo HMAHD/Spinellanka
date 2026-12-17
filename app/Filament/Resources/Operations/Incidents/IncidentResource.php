@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Operations\Incidents;
 
 use App\Domain\Identity\Permission;
+use App\Domain\Operations\Enums\IncidentAttachmentCategory;
 use App\Domain\Operations\Enums\IncidentFinancialEntryType;
 use App\Domain\Operations\Enums\IncidentSeverity;
 use App\Domain\Operations\Enums\IncidentStatus;
 use App\Domain\Operations\Services\IncidentService;
+use App\Filament\Concerns\PhotoField;
 use App\Filament\Resources\Operations\Bookings\BookingResource;
 use App\Filament\Resources\Operations\Incidents\Pages\ManageIncidents;
 use App\Models\Incident;
@@ -237,7 +239,28 @@ class IncidentResource extends Resource
             ])
             ->actions([
                 ViewAction::make(),
+                Action::make('viewPhotos')
+                    ->label('Private photos')
+                    ->visible(fn (Incident $record) => $record->attachments?->isNotEmpty() ?? false)
+                    ->modalContent(fn (Incident $record) => view('filament.private-photos', ['photos' => $record->attachments]))
+                    ->modalSubmitAction(false)->modalCancelActionLabel('Close'),
                 ActionGroup::make([
+                    Action::make('attachPhoto')
+                        ->label('Add private evidence photo')
+                        ->visible(fn () => auth()->user()?->can(Permission::IncidentManage->value))
+                        ->form([
+                            PhotoField::make('photo', 'Incident photo')->storeFiles(false)->required(),
+                            Select::make('category')->options([
+                                'vehicle_damage' => 'Vehicle damage', 'scene_photo' => 'Incident scene',
+                                'third_party_vehicle' => 'Third-party vehicle or property',
+                            ])->required(),
+                            TextInput::make('caption')->maxLength(255),
+                        ])
+                        ->action(function (Incident $record, array $data, IncidentService $service): void {
+                            $service->attachMedia($record, auth()->user(), $data['photo'],
+                                IncidentAttachmentCategory::from($data['category']), $data['caption'] ?? null);
+                            Notification::make()->success()->title('Evidence photo saved privately')->send();
+                        }),
                     Action::make('updateStatus')
                         ->label('Status')
                         ->icon(Heroicon::OutlinedArrowPath)

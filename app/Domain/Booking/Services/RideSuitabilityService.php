@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Booking\Services;
 
-use App\Domain\Availability\Services\AvailabilityService;
 use App\Domain\Booking\DTOs\RideCriteria;
 use App\Domain\Booking\DTOs\SuitabilityResult;
 use App\Domain\Booking\DTOs\VehicleSuitabilityItem;
@@ -20,7 +19,6 @@ use Illuminate\Support\Collection;
 class RideSuitabilityService
 {
     public function __construct(
-        protected AvailabilityService $availabilityService,
         protected DriverAssignmentService $driverAssignmentService,
         protected PricingService $pricingService,
     ) {}
@@ -33,11 +31,9 @@ class RideSuitabilityService
         $violatesNotice = $criteria->pickupTime->lt($minimumNoticeTime);
 
         $outboundStart = (clone $criteria->pickupTime)->setTimezone('Asia/Colombo');
-        $outboundEnd = (clone $outboundStart)->addMinutes($criteria->effectiveOutboundDurationMinutes());
 
         $hasReturn = $criteria->hasReturn && $criteria->returnPickupTime !== null;
         $returnStart = $hasReturn ? (clone $criteria->returnPickupTime)->setTimezone('Asia/Colombo') : null;
-        $returnEnd = $returnStart ? (clone $returnStart)->addMinutes($criteria->effectiveReturnDurationMinutes()) : null;
 
         /** @var Collection<int, Vehicle> $candidateVehicles */
         $candidateVehicles = Vehicle::where('eligible_for_ride', true)
@@ -77,36 +73,6 @@ class RideSuitabilityService
                     $reasons[] = 'No active driver currently assigned to this vehicle for return journey.';
                 } elseif ($outboundDriver && $outboundDriver->id !== $returnDriver->id) {
                     $reasons[] = 'Vehicle chauffeur assignment changes between outbound and return dates.';
-                }
-            }
-
-            // Check availability for outbound leg
-            $isOutboundAvailable = $this->availabilityService->checkAvailability(
-                vehicle: $vehicle,
-                start: $outboundStart,
-                end: $outboundEnd,
-                service: ServiceType::Ride,
-                bufferBefore: 0,
-                bufferAfter: $vehicle->turnaround_buffer_minutes,
-            );
-
-            if (! $isOutboundAvailable) {
-                $reasons[] = 'Vehicle has an existing booking or operational block during requested outbound time.';
-            }
-
-            // Check availability for return leg if requested
-            if ($hasReturn && $returnStart && $returnEnd) {
-                $isReturnAvailable = $this->availabilityService->checkAvailability(
-                    vehicle: $vehicle,
-                    start: $returnStart,
-                    end: $returnEnd,
-                    service: ServiceType::Ride,
-                    bufferBefore: 0,
-                    bufferAfter: $vehicle->turnaround_buffer_minutes,
-                );
-
-                if (! $isReturnAvailable) {
-                    $reasons[] = 'Vehicle has an existing booking or operational block during requested return time.';
                 }
             }
 

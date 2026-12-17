@@ -27,7 +27,7 @@ beforeEach(function (): void {
     $this->lockFile = storage_path('framework/testing/installed-'.uniqid('', true).'.lock');
     Config::set('installer.lock_path', $this->lockFile);
     Config::set('installer.enabled', true);
-    Config::set('installer.token', 'Spinellanka-Install-Token-999999999999');
+    Config::set('installer.token', 'LankaRide-Install-Token-999999999999');
 });
 
 afterEach(function (): void {
@@ -57,7 +57,7 @@ test('installer enforces HTTPS outside local environments and rejects query-stri
             ->assertForbidden();
 
         // HTTPS in production reaches unlock view and ignores query-string token
-        $this->get('https://spinellanka.example/install?token=Spinellanka-Install-Token-999999999999')
+        $this->get('https://spinellanka.example/install?token=LankaRide-Install-Token-999999999999')
             ->assertOk()
             ->assertSee('Installation Unlock')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
@@ -110,7 +110,7 @@ test('installer rejects demo admin@gmail.com credentials in production and enfor
         $this->withSession(['_token' => 'prod-owner-csrf'])
             ->post('https://spinellanka.example/install/unlock', [
                 '_token' => 'prod-owner-csrf',
-                'token' => 'Spinellanka-Install-Token-999999999999',
+                'token' => 'LankaRide-Install-Token-999999999999',
             ])->assertRedirect();
 
         $this->withSession(['_token' => 'prod-owner-csrf'])
@@ -130,7 +130,7 @@ test('installer rejects demo admin@gmail.com credentials in production and enfor
 
 test('installer completes end-to-end idempotently, encrypts secrets, configures MFA & starter content, and permanently locks routes to 404', function (): void {
     $this->post('/install/unlock', [
-        'token' => 'Spinellanka-Install-Token-999999999999',
+        'token' => 'LankaRide-Install-Token-999999999999',
     ])->assertRedirect(route('install.index'));
 
     // Preflight step renders checks
@@ -164,7 +164,7 @@ test('installer completes end-to-end idempotently, encrypts secrets, configures 
 
     // Finalize step configures site (Asia/Colombo locked), encrypted provider key, MFA required, starter content
     $this->post('/install/configure', [
-        'site_name' => 'Spinellanka Verified',
+        'site_name' => 'LankaRide Verified',
         'base_url' => 'https://spinellanka.example',
         'mfa_policy' => 'required',
         'maps_provider' => 'google_maps',
@@ -175,7 +175,7 @@ test('installer completes end-to-end idempotently, encrypts secrets, configures 
 
     expect(File::exists($this->lockFile))->toBeTrue()
         ->and(InstallationState::query()->where('status', 'installed')->exists())->toBeTrue()
-        ->and(app(RuntimeProviderConfig::class)->siteName())->toBe('Spinellanka Verified')
+        ->and(app(RuntimeProviderConfig::class)->siteName())->toBe('LankaRide Verified')
         ->and(app(RuntimeProviderConfig::class)->timezone())->toBe('Asia/Colombo')
         ->and(app(RuntimeProviderConfig::class)->mapsKey())->toBe('AIzaInstallerEncryptedKey8888')
         ->and(app(MfaPolicyService::class)->isMfaRequired())->toBeTrue()
@@ -192,7 +192,7 @@ test('installer completes end-to-end idempotently, encrypts secrets, configures 
 
     // Immediately after completion, every /install route returns 404
     $this->get('/install')->assertNotFound();
-    $this->post('/install/unlock', ['token' => 'Spinellanka-Install-Token-999999999999'])->assertNotFound();
+    $this->post('/install/unlock', ['token' => 'LankaRide-Install-Token-999999999999'])->assertNotFound();
     $this->post('/install/migrations')->assertNotFound();
     $this->post('/install/owner', $ownerPayload)->assertNotFound();
     $this->post('/install/configure', [])->assertNotFound();
@@ -216,7 +216,7 @@ test('installer switches database session and rate-limiter cache to file on pre-
             ->assertSessionHasErrors('token');
 
         $this->post('/install/unlock', [
-            'token' => 'Spinellanka-Install-Token-999999999999',
+            'token' => 'LankaRide-Install-Token-999999999999',
         ])->assertRedirect(route('install.index'));
 
         expect(session('installer.unlocked'))->toBeTrue();

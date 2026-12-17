@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 test('booking migrations can be completely rolled back and re-applied without constraint failures', function (): void {
@@ -28,8 +29,10 @@ test('booking migrations can be completely rolled back and re-applied without co
     expect(Schema::hasTable('booking_contacts'))->toBeTrue();
     expect(Schema::hasTable('bookings'))->toBeTrue();
 
-    // Rollback the 27 offers, config-snapshot, booking, proposal, ride, rent, outbox, payment, driver operations, handover, incident, privacy & installer/site-management migration steps
-    $exitCode = Artisan::call('migrate:rollback', ['--step' => 27]);
+    // Include all later migrations, even as new features add schema changes.
+    $steps = DB::table('migrations')
+        ->where('migration', '>=', '2026_11_24_150000_create_bookings_table')->count();
+    $exitCode = Artisan::call('migrate:rollback', ['--step' => $steps]);
     expect($exitCode)->toBe(0);
 
     // Assert all tables dropped cleanly

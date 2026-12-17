@@ -450,7 +450,7 @@ class AirportTransferBookingController extends Controller
             'booker_last_name' => ['required', 'string', 'max:128'],
             'booker_phone' => ['required', 'string', 'max:32'],
             'booker_is_whatsapp' => ['nullable', 'boolean'],
-            'booker_email' => ['nullable', 'email', 'max:255'],
+            'booker_email' => ['required', 'email', 'max:255'],
             'booker_marketing_consent' => ['nullable', 'boolean'],
             'lead_traveler_same' => ['nullable', 'boolean'],
             'lead_traveler_first_name' => ['required_if:lead_traveler_same,0', 'nullable', 'string', 'max:128'],

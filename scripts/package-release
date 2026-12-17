@@ -42,7 +42,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-printf 'Packaging Spinellanka release %s...\n' "$RELEASE_ID"
+printf 'Packaging LankaRide release %s...\n' "$RELEASE_ID"
 
 # 1. Clear local caches to avoid bundling stale config
 if command -v php >/dev/null 2>&1; then

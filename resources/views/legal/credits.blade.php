@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Destination Photography & Asset Credits — Spinellanka')
-@section('meta_description', 'Open-licence destination photography attributions and visual asset provenance for Spinellanka public review pages.')
+@section('title', 'Destination Photography & Asset Credits — LankaRide')
+@section('meta_description', 'Open-licence destination photography attributions and visual asset provenance for LankaRide public review pages.')
 
 @section('content')
 <main id="main-content" class="content-page">
   <div class="content-stage">
     <nav class="breadcrumb-nav" aria-label="Breadcrumb">
-      <a class="back-link" href="{{ route('home') }}">Home</a> &rsaquo;
+      <a class="back-link" href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
       <span aria-current="page">Asset &amp; Photography Credits</span>
     </nav>
 
     <header class="content-header">
       <span class="eyebrow">Provenance &amp; licensing</span>
       <h1 id="page-title" tabindex="-1">Destination photography &amp; asset credits</h1>
-      <p class="lead">Every location photograph and editorial package illustration displayed on Spinellanka is stored locally with verified open-licence attribution or clear illustrative status.</p>
+      <p class="lead">Every location photograph and editorial package illustration displayed on LankaRide is stored locally with verified open-licence attribution or clear illustrative status.</p>
     </header>
 
     <section class="card-section" aria-labelledby="destination-attributions-title">
@@ -41,7 +41,7 @@
 
     <section class="card-section" aria-labelledby="illustrative-media-title">
       <h2 id="illustrative-media-title">Generated &amp; operator editorial imagery</h2>
-      <p>Locally stored Spinellanka editorial scenes (coastal highway ride, boutique hotel portico luggage for departures, and Galle Face dusk promenade arrival) illustrate Sri Lankan routes and service categories only. Exact fleet units shown during live vehicle search use physical vehicle photography approved in Operations, or display an honest photo-pending placeholder until photographed.</p>
+      <p>Locally stored LankaRide editorial scenes (coastal highway ride, boutique hotel portico luggage for departures, and Galle Face dusk promenade arrival) illustrate Sri Lankan routes and service categories only. Exact fleet units shown during live vehicle search use physical vehicle photography approved in Operations, or display an honest photo-pending placeholder until photographed.</p>
     </section>
   </div>
   @include('partials.footer')

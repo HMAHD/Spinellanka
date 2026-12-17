@@ -14,6 +14,17 @@ class EditVehicle extends EditRecord
 {
     protected static string $resource = VehicleResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return $data + $this->getRecord()->only(['license_plate', 'vin', 'internal_fleet_id',
+            'registration_expiry', 'insurance_expiry', 'internal_notes']);
+    }
+
+    protected function afterSave(): void
+    {
+        $this->data['new_photos'] = [];
+    }
+
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         if (! $record instanceof Vehicle) {

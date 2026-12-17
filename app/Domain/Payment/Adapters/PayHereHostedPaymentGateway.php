@@ -47,10 +47,13 @@ class PayHereHostedPaymentGateway implements HostedPaymentGatewayInterface
         $contact = $booking->booker ?? $booking->leadTraveler;
         $firstName = $contact?->first_name ?: 'Valued';
         $lastName = $contact?->last_name ?: 'Guest';
-        $email = $contact?->email ?: 'guest@spinellanka.test';
-        $phone = $contact?->phone ?: '+94770000000';
+        $email = trim((string) $contact?->email);
+        $phone = trim((string) $contact?->phone);
+        if (! $isSandbox && (blank($email) || blank($phone))) {
+            throw new PaymentGatewayMisconfiguredException('A customer email and phone number are required for PayHere.');
+        }
 
-        $description = sprintf('Spinellanka Booking %s (%s)', $booking->reference, $transaction->payment_type->label());
+        $description = sprintf('LankaRide Booking %s (%s)', $booking->reference, $transaction->payment_type->label());
 
         $formFields = [
             'merchant_id' => $merchantId,

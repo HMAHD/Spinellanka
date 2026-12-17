@@ -19,7 +19,7 @@ return [
         'latest_cutoff_buffer_minutes' => 90, // Hard minimum airport arrival buffer (departure - (drive + 90m))
         'unsafe_warning_message' => 'Your selected pickup time is later than our recommended time. Arriving less than 3 hours before an international flight significantly increases the risk of missing check-in or baggage cutoffs due to traffic or airport queues.',
         'unsafe_acknowledgment_text' => 'I acknowledge that my chosen pickup time provides less than the recommended buffer and I accept personal responsibility for my flight departure timing.',
-        'liability_disclaimer' => 'Spinellanka provides chauffeured airport transfers based on estimated travel times and client-selected pickup times. Spinellanka does not guarantee airline check-in or flight departure and accepts no financial or legal liability for missed flights resulting from customer-chosen departure times, airline schedule changes, airport security/immigration queues, or unforeseen road conditions.',
+        'liability_disclaimer' => 'LankaRide provides chauffeured airport transfers based on estimated travel times and client-selected pickup times. LankaRide does not guarantee airline check-in or flight departure and accepts no financial or legal liability for missed flights resulting from customer-chosen departure times, airline schedule changes, airport security/immigration queues, or unforeseen road conditions.',
         'expressway_tolls_included' => true,
         'airport_fees_included' => true,
     ],

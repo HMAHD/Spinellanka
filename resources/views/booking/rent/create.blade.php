@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Self-Drive Vehicle Hire — Rent — Spinellanka')
+@section('title', 'Self-Drive Vehicle Hire — Rent — LankaRide')
 @section('meta_description', 'Reserve an exact self-drive vehicle in Sri Lanka for your chosen dates. Transparent 24-hour cycles, no driver, in-person document check at handover.')
 @section('referrer_policy', 'origin')
 
@@ -9,7 +9,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('services.show', ['service' => 'rent']) }}">Rent</a> &rsaquo;
         <span aria-current="page">Book</span>
       </nav>
@@ -48,7 +48,7 @@
           <!-- Service Model Notice -->
           <div class="alert alert-info" role="note" style="margin-bottom: 1.5rem; background: rgba(15, 23, 42, 0.04); border-left: 4px solid var(--color-primary, #0f172a); padding: 0.875rem 1rem; border-radius: 4px;">
             <strong>Exact Vehicle Self-Drive Hire (No Driver Provided)</strong>
-            <p style="margin: 0.25rem 0 0; font-size: 0.875rem;">Rent reservations are strictly self-drive. Spinellanka does not assign a chauffeur for Rent bookings. The driver must physically present original passport, national driving licence, and International Driving Permit (IDP) at handover. Digital photos or scans are legally void.</p>
+            <p style="margin: 0.25rem 0 0; font-size: 0.875rem;">Rent reservations are strictly self-drive. LankaRide does not assign a chauffeur for Rent bookings. The driver must physically present original passport, national driving licence, and International Driving Permit (IDP) at handover. Digital photos or scans are legally void.</p>
           </div>
 
           <!-- Rental Period -->
@@ -93,7 +93,7 @@
             <div class="form-group">
               <label for="pickup_location_type">Pickup Location Type <span class="required">*</span></label>
               <select id="pickup_location_type" name="pickup_location_type" required class="form-input" onchange="updatePickupText(this.value)">
-                <option value="office" {{ old('pickup_location_type', $criteria?->pickupLocationType ?? 'office') === 'office' ? 'selected' : '' }}>Spinellanka Head Office, Colombo 03 (Free Handover)</option>
+                <option value="office" {{ old('pickup_location_type', $criteria?->pickupLocationType ?? 'office') === 'office' ? 'selected' : '' }}>LankaRide Head Office, Colombo 03 (Free Handover)</option>
                 <option value="airport" {{ old('pickup_location_type', $criteria?->pickupLocationType) === 'airport' ? 'selected' : '' }}>Bandaranaike International Airport (CMB), Katunayake (Free)</option>
                 <option value="hotel" {{ old('pickup_location_type', $criteria?->pickupLocationType) === 'hotel' ? 'selected' : '' }}>Hotel Delivery in Colombo District (${{ number_format($policy->hotel_delivery_fee_minor_units / 100, 2) }} USD)</option>
               </select>
@@ -101,14 +101,14 @@
 
             <div class="form-group">
               <label for="pickup_location_text">Pickup Location Specific Address <span class="required">*</span></label>
-              <input type="text" id="pickup_location_text" name="pickup_location_text" value="{{ old('pickup_location_text', $homeDraft['pickup_location_text'] ?? $criteria?->pickupLocationText ?? 'Spinellanka Head Office, Colombo 03') }}" required class="form-input @error('pickup_location_text') is-invalid @enderror">
+              <input type="text" id="pickup_location_text" name="pickup_location_text" value="{{ old('pickup_location_text', $homeDraft['pickup_location_text'] ?? $criteria?->pickupLocationText ?? 'LankaRide Head Office, Colombo 03') }}" required class="form-input @error('pickup_location_text') is-invalid @enderror">
               @error('pickup_location_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
 
             <div class="form-group">
               <label for="return_location_type">Return Location Type <span class="required">*</span></label>
               <select id="return_location_type" name="return_location_type" required class="form-input" onchange="updateReturnText(this.value)">
-                <option value="office" {{ old('return_location_type', $criteria?->returnLocationType ?? 'office') === 'office' ? 'selected' : '' }}>Spinellanka Head Office, Colombo 03 (Free Collection)</option>
+                <option value="office" {{ old('return_location_type', $criteria?->returnLocationType ?? 'office') === 'office' ? 'selected' : '' }}>LankaRide Head Office, Colombo 03 (Free Collection)</option>
                 <option value="airport" {{ old('return_location_type', $criteria?->returnLocationType) === 'airport' ? 'selected' : '' }}>Bandaranaike International Airport (CMB), Katunayake (Free)</option>
                 <option value="hotel" {{ old('return_location_type', $criteria?->returnLocationType) === 'hotel' ? 'selected' : '' }}>Hotel Collection in Colombo District</option>
               </select>
@@ -116,7 +116,7 @@
 
             <div class="form-group">
               <label for="return_location_text">Return Location Specific Address <span class="required">*</span></label>
-              <input type="text" id="return_location_text" name="return_location_text" value="{{ old('return_location_text', $criteria?->returnLocationText ?? 'Spinellanka Head Office, Colombo 03') }}" required class="form-input @error('return_location_text') is-invalid @enderror">
+              <input type="text" id="return_location_text" name="return_location_text" value="{{ old('return_location_text', $criteria?->returnLocationText ?? 'LankaRide Head Office, Colombo 03') }}" required class="form-input @error('return_location_text') is-invalid @enderror">
               @error('return_location_text') <span class="form-error">{{ $message }}</span> @enderror
             </div>
           </fieldset>
@@ -232,13 +232,13 @@
           'allowPinning' => false,
           'initialPoints' => [
             [
-              'label' => old('pickup_location_text', $criteria?->pickupLocationText ?? 'Spinellanka Head Office, Colombo 03'),
+              'label' => old('pickup_location_text', $criteria?->pickupLocationText ?? 'LankaRide Head Office, Colombo 03'),
               'place_id' => null,
               'latitude' => $pickupC['latitude'],
               'longitude' => $pickupC['longitude'],
             ],
             [
-              'label' => old('return_location_text', $criteria?->returnLocationText ?? 'Spinellanka Head Office, Colombo 03'),
+              'label' => old('return_location_text', $criteria?->returnLocationText ?? 'LankaRide Head Office, Colombo 03'),
               'place_id' => null,
               'latitude' => $returnC['latitude'],
               'longitude' => $returnC['longitude'],
@@ -292,13 +292,13 @@
 <script>
 function updatePickupText(type) {
   const el = document.getElementById('pickup_location_text');
-  if (type === 'office') el.value = 'Spinellanka Head Office, Colombo 03';
+  if (type === 'office') el.value = 'LankaRide Head Office, Colombo 03';
   else if (type === 'airport') el.value = 'Bandaranaike International Airport (CMB), Katunayake';
   else el.value = '';
 }
 function updateReturnText(type) {
   const el = document.getElementById('return_location_text');
-  if (type === 'office') el.value = 'Spinellanka Head Office, Colombo 03';
+  if (type === 'office') el.value = 'LankaRide Head Office, Colombo 03';
   else if (type === 'airport') el.value = 'Bandaranaike International Airport (CMB), Katunayake';
   else el.value = '';
 }

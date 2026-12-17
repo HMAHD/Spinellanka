@@ -126,6 +126,9 @@ it('executes all four synthetic end-to-end journeys through request, proposal, s
 
     $lifecycleService = app(BookingLifecycleService::class);
     $proposalService = app(ProposalService::class);
+    config(['services.payment.enabled' => true, 'services.payment.gateway' => 'payhere',
+        'services.payhere.merchant_id' => 'test-id', 'services.payhere.merchant_secret' => 'test-secret',
+        'services.payhere.sandbox' => true]);
     $paymentService = app(PaymentService::class);
     $webhookService = app(PaymentWebhookService::class);
     $opsDriverService = app(OperationsDriverAssignmentService::class);
@@ -213,15 +216,16 @@ it('executes all four synthetic end-to-end journeys through request, proposal, s
     );
     $txnRef = $checkoutSession->transactionReference;
 
-    $webhookReq = Request::create('/webhooks/payment/fake', 'POST', [
+    $webhookReq = Request::create('/webhooks/payment/payhere', 'POST', [
+        'merchant_id' => 'test-id',
         'payment_id' => 'EVT-SYNTH-'.$txnRef,
         'order_id' => $txnRef,
-        'amount' => '120.00',
-        'currency' => 'USD',
+        'payhere_amount' => '120.00',
+        'payhere_currency' => 'USD',
         'status_code' => '2',
-        'signature' => 'fake_valid_sig',
+        'md5sig' => strtoupper(md5('test-id'.$txnRef.'120.00USD2'.strtoupper(md5('test-secret')))),
     ]);
-    $webhookResult = $webhookService->handleWebhook('fake', $webhookReq);
+    $webhookResult = $webhookService->handleWebhook('payhere', $webhookReq);
     expect($webhookResult->success)->toBeTrue()
         ->and($pickupBooking->fresh()?->status)->toBe(BookingStatus::Confirmed);
 
@@ -271,6 +275,7 @@ it('executes all four synthetic end-to-end journeys through request, proposal, s
 
     $this->post(route('booking.airport-transfer.submit'), [
         'booker_first_name' => 'Synthetic',
+        'booker_email' => 'guest@example.test',
         'booker_last_name' => 'TravelerTwo',
         'booker_phone' => '+94000001002',
         'booker_is_whatsapp' => '1',
@@ -307,6 +312,7 @@ it('executes all four synthetic end-to-end journeys through request, proposal, s
 
     $this->post(route('booking.ride.submit'), [
         'booker_first_name' => 'Synthetic',
+        'booker_email' => 'guest@example.test',
         'booker_last_name' => 'TravelerThree',
         'booker_phone' => '+94000001003',
         'booker_is_whatsapp' => '1',
@@ -330,9 +336,9 @@ it('executes all four synthetic end-to-end journeys through request, proposal, s
         'return_date' => $rentReturn->format('Y-m-d'),
         'return_time' => '10:00',
         'pickup_location_type' => 'office',
-        'pickup_location_text' => 'Spinellanka Colombo Office',
+        'pickup_location_text' => 'LankaRide Colombo Office',
         'return_location_type' => 'office',
-        'return_location_text' => 'Spinellanka Colombo Office',
+        'return_location_text' => 'LankaRide Colombo Office',
         'driver_age' => 30,
         'driver_licence_country' => 'United Kingdom',
         'driver_licence_years' => 6,
@@ -345,6 +351,7 @@ it('executes all four synthetic end-to-end journeys through request, proposal, s
 
     $this->post(route('booking.rent.submit'), [
         'booker_first_name' => 'Synthetic',
+        'booker_email' => 'guest@example.test',
         'booker_last_name' => 'RenterFour',
         'booker_phone' => '+94000001004',
         'booker_is_whatsapp' => '1',
@@ -368,7 +375,7 @@ it('executes all four synthetic end-to-end journeys through request, proposal, s
         type: HandoverType::Collection,
         scheduledAt: $rentPickup,
         locationType: 'office',
-        locationText: 'Spinellanka Colombo Office',
+        locationText: 'LankaRide Colombo Office',
         staffUser: $staff,
     );
 
@@ -409,7 +416,7 @@ it('executes all four synthetic end-to-end journeys through request, proposal, s
         type: HandoverType::Return,
         scheduledAt: $rentReturn,
         locationType: 'office',
-        locationText: 'Spinellanka Colombo Office',
+        locationText: 'LankaRide Colombo Office',
         staffUser: $staff,
     );
     $handoverService->recordCondition(

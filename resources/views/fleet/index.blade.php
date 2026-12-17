@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Our Fleet — Spinellanka')
+@section('title', 'Our Fleet — LankaRide')
 @section('meta_description', 'Explore our verified fleet of vehicles in Sri Lanka. Select an exact vehicle for Ride, Rent, Airport Transfer, or Airport Pickup.')
 
 @section('content')
@@ -8,16 +8,16 @@
   <div class="content-stage">
     <header class="content-hero" aria-labelledby="page-title">
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
-        <a class="back-link" href="{{ route('home') }}">Home</a> &rsaquo;
+        <a class="back-link" href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <span aria-current="page">Our Fleet</span>
       </nav>
       <h1 id="page-title" tabindex="-1">Our Fleet</h1>
-      <p class="content-lead">Choose from our verified vehicles in Sri Lanka. Every booking is for the exact physical vehicle you select, checked against live schedule conflicts and maintenance buffers.</p>
+      <p class="content-lead">Choose from our verified vehicles in Sri Lanka. Choose your preferred vehicle. Our team will confirm availability after you send your inquiry.</p>
 
       <dl class="intro-facts" aria-label="Fleet guarantees">
         <div>
           <dt>Exact Vehicle</dt>
-          <dd>You select and ride in the exact vehicle chosen.</dd>
+          <dd>Your vehicle is reserved once confirmed.</dd>
         </div>
         <div>
           <dt>Verified Records</dt>
@@ -85,7 +85,7 @@
         <div class="fleet-empty" role="status">
           <h2>Fleet verification in progress</h2>
           <p>Vehicle records are being verified with the operator. Exact selectable fleet details will appear here once verified.</p>
-          <a class="button" href="{{ route('home') }}#service-desk">View available services</a>
+          <a class="button" href="{{ route('booking.ride') }}#service-desk">View available services</a>
         </div>
       @endif
     </section>

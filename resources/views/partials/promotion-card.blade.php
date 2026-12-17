@@ -40,6 +40,9 @@
     @endif
   </div>
   <div class="offer-body">
+    @if(!empty($promotion->artwork_path))
+      <img src="{{ Storage::disk('public')->url($promotion->artwork_path) }}" alt="" loading="lazy" style="width:100%;max-height:12rem;object-fit:contain">
+    @endif
     <h3>{{ $promotion->name }}</h3>
     <p>{{ $promotion->explanation }}</p>
     <p class="offer-rules">{{ $validityLabel }} &bull; Applied automatically when eligible.</p>

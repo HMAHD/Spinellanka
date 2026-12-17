@@ -448,7 +448,7 @@ class ManageBookings extends ManageRecords
 
                 TextInput::make('pickup_location_text')
                     ->label('Pickup Specific Location')
-                    ->default('Spinellanka Head Office, Colombo 03')
+                    ->default('LankaRide Head Office, Colombo 03')
                     ->required(),
 
                 Select::make('return_location_type')
@@ -463,7 +463,7 @@ class ManageBookings extends ManageRecords
 
                 TextInput::make('return_location_text')
                     ->label('Return Specific Location')
-                    ->default('Spinellanka Head Office, Colombo 03')
+                    ->default('LankaRide Head Office, Colombo 03')
                     ->required(),
 
                 TextInput::make('driver_age')

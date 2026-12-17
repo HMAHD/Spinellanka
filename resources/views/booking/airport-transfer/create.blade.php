@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Book Airport Transfer — Spinellanka')
+@section('title', 'Book Airport Transfer — LankaRide')
 @section('meta_description', 'Reserve an advance chauffeured departure transfer to Bandaranaike International Airport (CMB) with guided pickup timing.')
 @section('referrer_policy', 'origin')
 
@@ -9,7 +9,7 @@
   <div class="booking-container">
     <div class="booking-header">
       <nav class="booking-breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}">Home</a> &rsaquo;
+        <a href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <a href="{{ route('services.show', ['service' => 'airport_transfer']) }}">Airport Transfer</a> &rsaquo;
         <span aria-current="page">Book</span>
       </nav>
@@ -137,7 +137,7 @@
               <label class="radio-card">
                 <input type="radio" name="pickup_timing_mode" value="recommended" {{ old('pickup_timing_mode', $criteria?->isUnsafeTime ? 'custom' : 'recommended') === 'recommended' ? 'checked' : '' }} onchange="document.getElementById('custom-timing-box').style.display = 'none';">
                 <div class="radio-card-content">
-                  <strong>Use Spinellanka Recommended Pickup Time (Recommended &amp; Safest)</strong>
+                  <strong>Use LankaRide Recommended Pickup Time (Recommended &amp; Safest)</strong>
                   <span class="radio-sub">Automatically calculated for safe arrival at CMB 3 hours before flight departure.</span>
                 </div>
               </label>

@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Catalog\Vehicles;
 
+use App\Domain\Catalog\Enums\MediaType;
 use App\Domain\Catalog\Enums\TransmissionType;
 use App\Domain\Catalog\Enums\VehicleStatus;
 use App\Domain\Catalog\Enums\VehicleType;
+use App\Filament\Concerns\PhotoField;
 use App\Filament\Resources\Catalog\Vehicles\Pages\CreateVehicle;
 use App\Filament\Resources\Catalog\Vehicles\Pages\EditVehicle;
 use App\Filament\Resources\Catalog\Vehicles\Pages\ListVehicles;
@@ -125,6 +127,18 @@ class VehicleResource extends Resource
                                     ->options(VehicleStatus::class)
                                     ->required()
                                     ->default(VehicleStatus::Active->value),
+                            ]),
+
+                        Tab::make('Photos')
+                            ->schema([
+                                PhotoField::make('new_photos', 'Add vehicle photos')
+                                    ->multiple()->maxFiles(10)->storeFiles(false)
+                                    ->helperText('Add up to 10 photos. After saving, approve them in Media before they appear publicly.'),
+                                Select::make('photo_type')->label('Photo category')
+                                    ->options(MediaType::class)
+                                    ->default('exterior_front'),
+                                TextInput::make('photo_description')->label('Photo description')
+                                    ->maxLength(200)->placeholder('Defaults to the vehicle name'),
                             ]),
 
                         Tab::make('Internal Details & Compliance')

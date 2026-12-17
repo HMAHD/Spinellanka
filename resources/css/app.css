@@ -6974,3 +6974,41 @@ dialog.package-dialog::backdrop {
   color: var(--ink);
   line-height: 1.55;
 }
+
+.fleet-section .vehicle-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.fleet-section .vehicle-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fleet-section .vehicle-visual {
+  min-height: 0;
+  height: 10rem;
+}
+.fleet-section .vehicle-visual img {
+  object-fit: contain;
+  min-height: 0;
+}
+.fleet-section .vehicle-card-body {
+  padding: 1rem;
+  gap: 0.4rem;
+}
+.fleet-section .vehicle-card-body h3 {
+  font-size: 1.075rem;
+}
+.fleet-section .vehicle-card-body :is(p, ul) {
+  margin-block: 0.25rem;
+}
+.airport-occupancy {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+.airport-occupancy progress {
+  display: block;
+  inline-size: 100%;
+  accent-color: var(--navy);
+}

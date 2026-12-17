@@ -6,6 +6,7 @@ use App\Domain\Availability\Enums\HoldStatus;
 use App\Domain\Availability\Enums\ScheduleBlockKind;
 use App\Domain\Availability\Enums\ScheduleBlockStatus;
 use App\Domain\Availability\Services\AvailabilityService;
+use App\Domain\Booking\DTOs\RideCriteria;
 use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Catalog\Enums\DriverStatus;
@@ -144,14 +145,14 @@ test('submitting a two-leg ride converts both outbound and return booking holds 
         foreach ($blocks as $blk) {
             expect($blk->status)->toBe(ScheduleBlockStatus::Active)
                 ->and($blk->kind)->toBe(ScheduleBlockKind::SubmittedRequest)
-                ->and($blk->blocks_availability)->toBeTrue();
+                ->and($blk->blocks_availability)->toBeFalse();
         }
     } finally {
         Carbon::setTestNow();
     }
 });
 
-test('if return leg hold conflicts, outbound hold is atomically rolled back leaving zero active blocks', function (): void {
+test('accepts a Ride inquiry selection overlapping a confirmed return leg', function (): void {
     $pickupDate = Carbon::now('Asia/Colombo')->addDays(3)->format('Y-m-d');
 
     // Create an existing blocking block covering the return window (17:00 to 20:00)
@@ -182,22 +183,24 @@ test('if return leg hold conflicts, outbound hold is atomically rolled back leav
         'return_time' => '17:00',
     ])->assertRedirect(route('booking.ride.vehicles'));
 
-    // Attempting to hold the vehicle must fail because return leg conflicts
-    $response = $this->post(route('booking.ride.hold'), ['vehicle_id' => $this->vehicle->id]);
-    $response->assertRedirect(route('booking.ride.vehicles'));
-    $response->assertSessionHas('error');
-
-    // Assert that outbound hold was released and no active hold blocks remain for this request
-    $activeHolds = BookingHold::where('vehicle_id', $this->vehicle->id)
-        ->where('status', HoldStatus::Active)
-        ->get();
-    expect($activeHolds)->toBeEmpty();
-
-    $activeHoldBlocks = VehicleScheduleBlock::where('vehicle_id', $this->vehicle->id)
-        ->where('kind', ScheduleBlockKind::CheckoutHold)
-        ->where('status', ScheduleBlockStatus::Active)
-        ->get();
-    expect($activeHoldBlocks)->toBeEmpty();
+    $criteria = session('ride_criteria');
+    $details = get_object_vars($criteria);
+    $details['outboundDistanceKm'] = 12.4;
+    $details['returnDistanceKm'] = 8.1;
+    foreach (['Alice', 'Bob'] as $name) {
+        $this->flushSession();
+        $this->withSession(['ride_criteria' => new RideCriteria(...$details)]);
+        $this->post(route('booking.ride.hold'), ['vehicle_id' => $this->vehicle->id])
+            ->assertRedirect(route('booking.ride.contact'));
+        $this->get(route('booking.ride.contact'))->assertSee('Send Inquiry')->assertSee('20.5 km');
+        $this->post(route('booking.ride.submit'), [
+            'booker_first_name' => $name, 'booker_last_name' => 'Smith',
+            'booker_phone' => '+94771234567', 'booker_email' => $name.'@example.com',
+            'lead_traveler_same' => 1, 'terms_accepted' => 1, 'privacy_accepted' => 1,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+    }
+    expect(Booking::where('service_type', ServiceType::Ride)->count())->toBe(2)
+        ->and(VehicleScheduleBlock::where('blocks_availability', true)->count())->toBe(1);
 });
 
 test('submitting with an expired hold session redirects to vehicle selection with error', function (): void {

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Curated Travel Deals & Packages — Spinellanka')
+@section('title', 'Curated Travel Deals & Packages — LankaRide')
 @section('meta_description', 'Browse preconfigured chauffeured and self-drive travel packages across Sri Lanka. Honest rates, exact vehicle selection, and verified itineraries.')
 
 @section('content')
@@ -8,7 +8,7 @@
   <div class="content-stage">
     <header class="content-hero" aria-labelledby="page-title">
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
-        <a class="back-link" href="{{ route('home') }}">Home</a> &rsaquo;
+        <a class="back-link" href="{{ route('booking.ride') }}">Ride</a> &rsaquo;
         <span aria-current="page">Deals</span>
       </nav>
       <h1 id="page-title" tabindex="-1">Curated Travel Deals</h1>
@@ -87,7 +87,7 @@
           <p>No published travel packages match your current search or promotion filter. You can configure a custom trip directly through any of our four services.</p>
           <div class="badge-row">
             <a href="{{ route('deals.index') }}" class="button ghost">View All Packages</a>
-            <a href="{{ route('home') }}#service-desk" class="button">Browse All Services</a>
+            <a href="{{ route('booking.ride') }}#service-desk" class="button">Browse All Services</a>
           </div>
         </div>
       @endif

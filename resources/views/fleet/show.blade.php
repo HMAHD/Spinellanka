@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $vehicle->public_name.' — Specifications — Spinellanka')
+@section('title', $vehicle->public_name.' — Specifications — LankaRide')
 @section('meta_description', 'Specifications and details for '.$vehicle->public_name.' ('.$vehicle->make.' '.$vehicle->model.'). Select this exact vehicle for transport in Sri Lanka.')
 
 @section('content')
@@ -102,7 +102,7 @@
           <h2 id="booking-notice-title">Advance Request</h2>
           <p>Select travel dates in Ride, Rent, Airport Transfer, or Airport Pickup to check live availability for {{ $vehicle->public_name }}, or contact our operations desk for tailored assistance.</p>
           <div class="badge-row">
-            <a class="button" href="{{ route('home') }}#service-desk">Check availability by service</a>
+            <a class="button" href="{{ route('booking.ride') }}#service-desk">Check availability by service</a>
             <a class="button ghost" href="{{ route('contact') }}">Inquire about this vehicle</a>
           </div>
         </section>

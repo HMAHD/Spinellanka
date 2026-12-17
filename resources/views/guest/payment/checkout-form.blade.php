@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Continue to Secure Payment — Spinellanka')
+@section('title', 'Continue to Secure Payment — LankaRide')
 @section('meta_robots', 'noindex, nofollow')
 @section('skip_target', 'main-content')
 

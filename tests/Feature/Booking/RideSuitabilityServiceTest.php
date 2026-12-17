@@ -112,7 +112,7 @@ test('it marks vehicle unsuitable if no active dedicated chauffeur is assigned',
         ->and($unsuitableItem->reasons)->toContain('No active driver currently assigned to this vehicle for outbound journey.');
 });
 
-test('it marks vehicle unsuitable if return leg conflicts with existing schedule', function (): void {
+test('it keeps a vehicle eligible if return leg conflicts with existing schedule', function (): void {
     $vehicle = Vehicle::factory()->create([
         'eligible_for_ride' => true,
         'status' => VehicleStatus::Active,
@@ -154,7 +154,5 @@ test('it marks vehicle unsuitable if return leg conflicts with existing schedule
 
     $result = $this->suitabilityService->evaluate($criteria);
 
-    $unsuitableItem = $result->unsuitable->firstWhere('vehicle.id', $vehicle->id);
-    expect($unsuitableItem)->not->toBeNull()
-        ->and($unsuitableItem->reasons)->toContain('Vehicle has an existing booking or operational block during requested return time.');
+    expect($result->suitable->pluck('vehicle.id'))->toContain($vehicle->id);
 });

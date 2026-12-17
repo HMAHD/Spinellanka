@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Domain\Availability\Services\AirportFleetCounts;
 use App\Domain\Booking\ServiceType;
 use App\Domain\Offers\Services\DealCatalogService;
 use App\Domain\Offers\Services\ReviewService;
@@ -49,6 +50,7 @@ class PublicServiceController extends Controller
         $isStagingSynthetic = ! app()->isProduction() && $readinessService->hasSyntheticStagingState();
 
         return response()->view('services.show', [
+            'airportCounts' => app(AirportFleetCounts::class)->today(),
             'service' => $serviceType,
             'services' => ServiceType::displayOrder(),
             'serviceDeals' => $serviceDeals,

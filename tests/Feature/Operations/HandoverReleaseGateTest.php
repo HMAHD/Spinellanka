@@ -12,6 +12,7 @@ use App\Domain\Operations\Enums\HandoverStatus;
 use App\Domain\Operations\Enums\HandoverType;
 use App\Domain\Operations\Exceptions\ReleaseGateBlockedException;
 use App\Domain\Operations\Services\HandoverService;
+use App\Filament\Resources\Operations\Handovers\Pages\ManageHandovers;
 use App\Models\AuditEvent;
 use App\Models\Booking;
 use App\Models\RentDetail;
@@ -20,8 +21,11 @@ use App\Models\Vehicle;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -76,7 +80,7 @@ test('createHandover schedules a collection handover for a rent booking and reje
         type: HandoverType::Collection,
         scheduledAt: $scheduledAt,
         locationType: 'office',
-        locationText: 'Spinellanka Colombo Hub',
+        locationText: 'LankaRide Colombo Hub',
         staffUser: $this->staff,
         notes: 'VIP customer arrival'
     );
@@ -84,7 +88,7 @@ test('createHandover schedules a collection handover for a rent booking and reje
     expect($handover->id)->not->toBeNull()
         ->and($handover->type)->toBe(HandoverType::Collection)
         ->and($handover->status)->toBe(HandoverStatus::Scheduled)
-        ->and($handover->location_text)->toBe('Spinellanka Colombo Hub')
+        ->and($handover->location_text)->toBe('LankaRide Colombo Hub')
         ->and($handover->documents_inspected)->toBeFalse()
         ->and($handover->is_released)->toBeFalse();
 
@@ -328,7 +332,7 @@ test('completeReturn completes return handover when return condition is recorded
         type: HandoverType::Return,
         scheduledAt: Carbon::now('Asia/Colombo')->addDays(3),
         locationType: 'office',
-        locationText: 'Spinellanka Return Depot'
+        locationText: 'LankaRide Return Depot'
     );
 
     // Cannot complete return without recorded condition
@@ -350,4 +354,17 @@ test('completeReturn completes return handover when return condition is recorded
         ->and($completedReturn->completed_at)->not->toBeNull();
 
     expect(AuditEvent::where('action', 'handover.return_completed')->exists())->toBeTrue();
+});
+
+test('staff add a private vehicle inspection photo when recording condition', function (): void {
+    Storage::fake('local');
+    $handover = $this->handoverService->createHandover($this->booking, HandoverType::Collection, now()->addDay(), 'office', 'Colombo', $this->staff);
+    Livewire::actingAs($this->staff)->test(ManageHandovers::class)
+        ->callTableAction('recordCondition', $handover, data: [
+            'odometer_km' => 5000, 'fuel_level' => 'full',
+            'photos' => [UploadedFile::fake()->image('inspection.jpg')],
+            'photo_category' => 'odometer',
+        ])->assertHasNoTableActionErrors();
+    $photo = $handover->refresh()->conditionRecord->attachments()->sole();
+    Storage::disk('local')->assertExists($photo->file_path);
 });
