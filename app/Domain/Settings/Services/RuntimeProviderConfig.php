@@ -12,7 +12,7 @@ class RuntimeProviderConfig
 
     public function siteName(): string
     {
-        return $this->settings->get('site.name', 'Spinellanka') ?: 'Spinellanka';
+        return $this->settings->get('site.name', 'LankaRide') ?: 'LankaRide';
     }
 
     public function siteTagline(): string
@@ -139,7 +139,7 @@ class RuntimeProviderConfig
         return $this->settings->get('whatsapp.support_contact')
             ?: ($this->settings->get('contact.whatsapp')
             ?: ($this->settings->get('contact.email')
-            ?: (string) config('booking.support_phone', 'support@spinellanka.com')));
+            ?: (string) config('booking.support_phone', 'support@lankaride.lk')));
     }
 
     public function mailerProvider(): string
@@ -160,6 +160,25 @@ class RuntimeProviderConfig
     public function mailFromName(): string
     {
         return $this->settings->get('mailer.from_name', $this->siteName()) ?: $this->siteName();
+    }
+
+    public function staffEmail(): ?string
+    {
+        return $this->settings->get('mailer.staff_alert');
+    }
+
+    public function staffWhatsapp(): ?string
+    {
+        return $this->settings->get('whatsapp.staff_alert');
+    }
+
+    public function onlinePaymentsEnabled(): bool
+    {
+        return $this->settings->getBool('payments.enabled', false)
+            && $this->paymentGateway() === 'payhere'
+            && filled($this->payhereMerchantId())
+            && filled($this->payhereMerchantSecret())
+            && (! app()->isProduction() || ! $this->payhereSandbox());
     }
 
     public function paymentGateway(): string

@@ -9,6 +9,7 @@ use App\Domain\Booking\Enums\PaymentOption;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Enums\PaymentType;
 use App\Domain\Payment\Services\PaymentService;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Models\Booking;
 use App\Models\GuestAccessToken;
 use Illuminate\Http\RedirectResponse;
@@ -28,14 +29,17 @@ class PaymentCheckoutController extends Controller
     {
         $booking = $this->resolveAuthorizedBooking($reference, $token);
 
+        abort_unless(app(RuntimeProviderConfig::class)->onlinePaymentsEnabled(), 403);
         $proposal = $booking->currentProposal;
         if (! $proposal) {
             return redirect()->route('booking.status', ['reference' => $reference, 'token' => $token])
                 ->with('error', 'No active proposal found for payment.');
         }
 
+        $paymentOption = $proposal->selected_payment_choice ?? ($proposal->deposit_required ? PaymentOption::Deposit : PaymentOption::Full);
+        abort_unless($paymentOption->requiresOnlinePayment(), 403);
+
         try {
-            $paymentOption = $proposal->deposit_required ? PaymentOption::Deposit : PaymentOption::Full;
             $returnUrl = route('booking.payment.return', ['reference' => $reference, 'token' => $token]);
             $cancelUrl = route('booking.payment.cancel', ['reference' => $reference, 'token' => $token]);
 

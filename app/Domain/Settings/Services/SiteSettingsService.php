@@ -314,6 +314,9 @@ class SiteSettingsService
     protected function maskValue(string $key, bool $isSecret, bool $showLast4, ?string $last4, string $plainValue): string
     {
         if (! $isSecret) {
+            if ($key === 'payments.enabled') {
+                return filter_var($plainValue, FILTER_VALIDATE_BOOL) ? 'Enabled' : 'Disabled';
+            }
             if ($key === 'payments.payhere_sandbox') {
                 return filter_var($plainValue, FILTER_VALIDATE_BOOL) ? 'Sandbox' : 'Live';
             }

@@ -136,7 +136,7 @@ class ProviderConnectionTester
 
         try {
             $response = Http::withHeaders([
-                'User-Agent' => 'SpinellankaConnectivityCheck/1.0',
+                'User-Agent' => 'LankaRideConnectivityCheck/1.0',
             ])->connectTimeout(2)->timeout(4)->get($probeUrl);
 
             if ($response->successful()) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Payment\Services;
 
 use App\Domain\Audit\Services\AuditService;
+use App\Domain\Booking\Enums\BookingStatus;
 use App\Domain\Booking\Enums\PaymentOption;
 use App\Domain\Booking\Enums\ProposalStatus;
 use App\Domain\Identity\Permission;
@@ -14,6 +15,7 @@ use App\Domain\Payment\Enums\PaymentMethod;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Enums\PaymentType;
 use App\Domain\Payment\Exceptions\ProposalNotActionablePaymentException;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Models\Booking;
 use App\Models\PaymentTransaction;
 use App\Models\Proposal;
@@ -41,7 +43,18 @@ class PaymentService
         ?string $cancelUrl = null,
         ?string $notifyUrl = null,
     ): CheckoutSession {
-        if ($proposal->isExpired() || ! in_array($proposal->status, [ProposalStatus::Sent, ProposalStatus::Accepted], true)) {
+        if (! app(RuntimeProviderConfig::class)->onlinePaymentsEnabled()
+            || $this->gateway->identifier() !== 'payhere'
+            || $booking->status !== BookingStatus::AwaitingPayment
+            || $booking->current_proposal_id !== $proposal->id
+            || $proposal->booking_id !== $booking->id
+            || $proposal->isExpired()
+            || $proposal->status !== ProposalStatus::Accepted
+            || ! $paymentOption->requiresOnlinePayment()
+            || ! $proposal->payment_choice->allows($paymentOption)
+            || ($proposal->selected_payment_choice && $paymentOption !== $proposal->selected_payment_choice)
+            || ($paymentOption === PaymentOption::Deposit && (! $proposal->deposit_required || $proposal->deposit_amount_minor_units <= 0))
+        ) {
             throw new ProposalNotActionablePaymentException("Proposal {$proposal->reference} is not actionable for checkout.");
         }
 

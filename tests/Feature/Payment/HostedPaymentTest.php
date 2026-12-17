@@ -16,6 +16,8 @@ use App\Domain\Payment\Enums\PaymentMethod;
 use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Enums\PaymentType;
 use App\Domain\Payment\Services\PaymentService;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
+use App\Domain\Settings\Services\SiteSettingsService;
 use App\Models\Booking;
 use App\Models\GuestAccessToken;
 use App\Models\PaymentTransaction;
@@ -67,6 +69,11 @@ test('guest can initiate checkout session and receives auto-submitting POST form
         'expires_at' => Carbon::now()->addDays(7),
     ]);
 
+    $this->post(route('booking.payment.checkout', [
+        'reference' => $booking->reference, 'token' => $plainToken,
+    ]))->assertForbidden();
+    $this->assertDatabaseCount('payment_transactions', 0);
+    config()->set('services.payment.enabled', true);
     $response = $this->post(route('booking.payment.checkout', [
         'reference' => $booking->reference,
         'token' => $plainToken,
@@ -219,4 +226,19 @@ test('browser cancel endpoint redirects to status page with informative notice',
     ]));
 
     $response->assertSessionHas('error');
+});
+
+test('admin activation retains PayHere credentials and prevents production sandbox checkout', function (): void {
+    $settings = app(SiteSettingsService::class);
+    $runtime = app(RuntimeProviderConfig::class);
+    expect($runtime->onlinePaymentsEnabled())->toBeFalse();
+    $settings->saveGroup('payments', ['payments.enabled' => true, 'payments.payhere_merchant_secret' => 'merchant-test']);
+    expect($runtime->onlinePaymentsEnabled())->toBeTrue();
+    app()->detectEnvironment(fn () => 'production');
+    expect($runtime->onlinePaymentsEnabled())->toBeFalse();
+    $settings->saveGroup('payments', ['payments.payhere_sandbox' => false]);
+    expect($runtime->onlinePaymentsEnabled())->toBeTrue();
+    $settings->saveGroup('payments', ['payments.enabled' => false]);
+    expect($runtime->onlinePaymentsEnabled())->toBeFalse()
+        ->and($runtime->payhereMerchantSecret())->toBe('merchant-test');
 });

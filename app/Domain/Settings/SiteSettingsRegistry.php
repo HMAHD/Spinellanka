@@ -58,7 +58,7 @@ final class SiteSettingsRegistry
                 'show_last4' => false,
                 'type' => 'string',
                 'config_fallback' => 'app.name',
-                'default' => 'Spinellanka',
+                'default' => 'LankaRide',
             ],
             'site.tagline' => [
                 'group' => self::GROUP_SITE,
@@ -94,7 +94,7 @@ final class SiteSettingsRegistry
                 'is_secret' => false,
                 'show_last4' => false,
                 'type' => 'string',
-                'config_fallback' => null,
+                'config_fallback' => 'services.messaging.public_whatsapp',
                 'default' => null,
             ],
             'contact.phone' => [
@@ -276,6 +276,15 @@ final class SiteSettingsRegistry
                 'config_fallback' => 'services.meta_whatsapp.api_version',
                 'default' => 'v21.0',
             ],
+            'whatsapp.staff_alert' => [
+                'group' => self::GROUP_WHATSAPP,
+                'label' => 'Operations WhatsApp with country code',
+                'is_secret' => false,
+                'show_last4' => false,
+                'type' => 'string',
+                'config_fallback' => 'services.messaging.staff_alert_whatsapp',
+                'default' => null,
+            ],
             'whatsapp.support_contact' => [
                 'group' => self::GROUP_WHATSAPP,
                 'label' => 'Customer Template Support Contact',
@@ -304,6 +313,15 @@ final class SiteSettingsRegistry
                 'config_fallback' => 'services.postmark.server_token',
                 'default' => null,
             ],
+            'mailer.staff_alert' => [
+                'group' => self::GROUP_MAILER,
+                'label' => 'Operations email for inquiries',
+                'is_secret' => false,
+                'show_last4' => false,
+                'type' => 'string',
+                'config_fallback' => 'services.messaging.staff_alert_email',
+                'default' => null,
+            ],
             'mailer.from_address' => [
                 'group' => self::GROUP_MAILER,
                 'label' => 'Sender Email Address',
@@ -320,7 +338,16 @@ final class SiteSettingsRegistry
                 'show_last4' => false,
                 'type' => 'string',
                 'config_fallback' => 'mail.from.name',
-                'default' => 'Spinellanka',
+                'default' => 'LankaRide',
+            ],
+            'payments.enabled' => [
+                'group' => self::GROUP_PAYMENTS,
+                'label' => 'Enable online payments',
+                'is_secret' => false,
+                'show_last4' => false,
+                'type' => 'bool',
+                'config_fallback' => 'services.payment.enabled',
+                'default' => false,
             ],
             'payments.gateway' => [
                 'group' => self::GROUP_PAYMENTS,

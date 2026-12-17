@@ -69,7 +69,7 @@ class PayHereWebhookVerifier implements PaymentWebhookVerifierInterface
                 currency: $payhereCurrency,
                 statusCode: $statusCode,
                 rawPayload: $request->all(),
-                errorMessage: 'Merchant ID does not match configured Spinellanka merchant account.'
+                errorMessage: 'Merchant ID does not match configured LankaRide merchant account.'
             );
         }
 
