@@ -10,6 +10,7 @@ use App\Domain\Messaging\Enums\MessageDeliveryStatus;
 use App\Domain\Messaging\Enums\OutboxEventStatus;
 use App\Domain\Messaging\Enums\RecipientType;
 use App\Domain\Messaging\Services\TemplateParameterMapper;
+use App\Domain\Settings\Services\RuntimeProviderConfig;
 use App\Models\Booking;
 use App\Models\MessageDelivery;
 use App\Models\OutboxEvent;
@@ -139,24 +140,39 @@ class ProcessOutboxEventJob implements ShouldQueue
 
                     // Operations Staff Alert on new booking submission
                     if ($event->event_type === 'booking.submitted') {
-                        $staffEmail = config('services.messaging.staff_alert_email') ?? config('mail.operations_alert_address', 'operations@spinellanka.com');
-                        $staffDelivery = $this->firstOrCreateDelivery(
-                            idempotencyKey: "deliv_{$event->id}_email_staff",
-                            attributes: [
-                                'outbox_event_id' => $event->id,
-                                'booking_id' => $booking->id,
-                                'channel' => MessageChannel::Email,
-                                'recipient_type' => RecipientType::Staff,
-                                'recipient_identifier' => $staffEmail,
-                                'template_name' => 'staff_new_booking_alert_v1',
-                                'template_version' => 'v1',
-                                'template_params' => $templateParams,
-                                'provider' => config('services.transactional_mailer.provider', 'fake'),
-                                'status' => MessageDeliveryStatus::Pending,
-                            ]
-                        );
+                        $runtime = app(RuntimeProviderConfig::class);
+                        $staffParams = $templateParams;
+                        unset($staffParams['status_url']);
+                        $staffParams['customer_phone'] = $booker?->phone;
+                        $staffParams['contacts'] = $booking->contacts->map(fn ($contact) => trim(
+                            "{$contact->type->value}: {$contact->first_name} {$contact->last_name} {$contact->phone} {$contact->email}"
+                        ))->implode("\n");
 
-                        SendMessageDeliveryJob::dispatch($staffDelivery->id);
+                        foreach ([MessageChannel::Email, MessageChannel::WhatsApp] as $channel) {
+                            $email = $channel === MessageChannel::Email;
+                            $recipient = $email
+                                ? $runtime->staffEmail() ?: config('mail.operations_alert_address')
+                                : $runtime->staffWhatsapp();
+                            if (blank($recipient)) {
+                                continue;
+                            }
+                            $delivery = $this->firstOrCreateDelivery(
+                                idempotencyKey: "deliv_{$event->id}_{$channel->value}_staff",
+                                attributes: [
+                                    'outbox_event_id' => $event->id,
+                                    'booking_id' => $booking->id,
+                                    'channel' => $channel,
+                                    'recipient_type' => RecipientType::Staff,
+                                    'recipient_identifier' => trim($recipient),
+                                    'template_name' => 'staff_new_booking_alert_v1',
+                                    'template_version' => 'v1',
+                                    'template_params' => $staffParams,
+                                    'provider' => $email ? $runtime->mailerProvider() : $runtime->whatsappProvider(),
+                                    'status' => MessageDeliveryStatus::Pending,
+                                ]
+                            );
+                            SendMessageDeliveryJob::dispatch($delivery->id);
+                        }
                     }
                 }
             }

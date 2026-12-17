@@ -29,7 +29,13 @@ return [
     'transactional_mailer' => [
         'provider' => env('TRANSACTIONAL_MAILER_PROVIDER', 'fake'),
     ],
+    'messaging' => [
+        'public_whatsapp' => env('PUBLIC_WHATSAPP'),
+        'staff_alert_email' => env('STAFF_ALERT_EMAIL'),
+        'staff_alert_whatsapp' => env('STAFF_ALERT_WHATSAPP'),
+    ],
     'payment' => [
+        'enabled' => false,
         'gateway' => env('PAYMENT_GATEWAY', 'fake'),
     ],
     'payhere' => [

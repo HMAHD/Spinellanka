@@ -24,7 +24,7 @@ class PostmarkTransactionalMailer implements TransactionalMailer
     ) {
         $runtime = app(RuntimeProviderConfig::class);
         $this->serverToken = $serverToken ?? $runtime->postmarkServerToken();
-        $this->senderEmail = $senderEmail ?? ($runtime->mailFromAddress() ?? 'dispatch@spinellanka.com');
+        $this->senderEmail = $senderEmail ?? ($runtime->mailFromAddress() ?? 'dispatch@lankaride.lk');
     }
 
     public function send(EmailMessage $message): DeliveryResult
@@ -123,6 +123,9 @@ class PostmarkTransactionalMailer implements TransactionalMailer
         $guestName = $params['customer_name'] ?? 'Valued Guest';
         $ref = $params['reference'] ?? 'Reservation';
 
+        if ($message->templateName === 'staff_new_booking_alert_v1') {
+            $guestName = 'Operations';
+        }
         $lines = [
             "Dear {$guestName},\n",
             "Reference: {$ref}",
@@ -140,6 +143,12 @@ class PostmarkTransactionalMailer implements TransactionalMailer
         if (! empty($params['vehicle_display'])) {
             $lines[] = "Vehicle: {$params['vehicle_display']}";
         }
+        foreach (['distance' => 'Estimated distance', 'estimate' => 'Estimate', 'stops' => 'Stops',
+            'return_time' => 'Return', 'flight' => 'Flight', 'contacts' => 'Traveler contacts'] as $key => $label) {
+            if (filled($params[$key] ?? null)) {
+                $lines[] = $label.': '.$params[$key];
+            }
+        }
         if (! empty($params['status_url'])) {
             $lines[] = "Live Booking Status & Access: {$params['status_url']}";
         }
@@ -150,7 +159,7 @@ class PostmarkTransactionalMailer implements TransactionalMailer
             $lines[] = "Support & Inquiries: {$params['support_contact']}";
         }
 
-        $lines[] = "\nWarm regards,\nSpinellanka Fleet Operations\nhttps://spinellanka.com";
+        $lines[] = "\nWarm regards,\nLankaRide Fleet Operations\nhttps://lankaride.lk";
 
         return implode("\n", $lines);
     }

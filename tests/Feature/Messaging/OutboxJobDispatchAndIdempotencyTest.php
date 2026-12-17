@@ -10,6 +10,7 @@ use App\Domain\Messaging\Enums\MessageDeliveryStatus;
 use App\Domain\Messaging\Enums\OutboxEventStatus;
 use App\Domain\Messaging\Enums\RecipientType;
 use App\Domain\Messaging\Services\TemplateParameterMapper;
+use App\Domain\Settings\Services\SiteSettingsService;
 use App\Jobs\ProcessOutboxEventJob;
 use App\Jobs\SendMessageDeliveryJob;
 use App\Models\Booking;
@@ -28,6 +29,9 @@ beforeEach(function (): void {
 });
 
 test('ProcessOutboxEventJob creates deliveries and marks outbox event processed', function (): void {
+    app(SiteSettingsService::class)->saveGroup('whatsapp', [
+        'whatsapp.staff_alert' => '+94771112233',
+    ]);
     Queue::fake([SendMessageDeliveryJob::class]);
 
     $booking = Booking::factory()->create([
@@ -99,7 +103,11 @@ test('ProcessOutboxEventJob creates deliveries and marks outbox event processed'
         ->and($staffDelivery->template_name)->toBe('staff_new_booking_alert_v1');
 
     // Verify jobs pushed to notifications queue
-    Queue::assertPushed(SendMessageDeliveryJob::class, 3);
+    $alert = MessageDelivery::where('recipient_type', RecipientType::Staff)->where('channel', MessageChannel::WhatsApp)->sole();
+    expect($alert->recipient_identifier)->toBe('+94771112233')
+        ->and($alert->template_params['customer_phone'])->toBe('+94770001122')
+        ->and($staffDelivery->template_params['contacts'])->toContain('dilshan@example.com');
+    Queue::assertPushed(SendMessageDeliveryJob::class, 4);
 });
 
 test('ProcessOutboxEventJob skips whatsapp when booker is_whatsapp is false', function (): void {

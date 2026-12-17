@@ -137,3 +137,11 @@ test('failed hook marks delivery failed when queue attempts are exhausted and re
         ->and($delivery->last_error_message)->not->toContain('EAAB_SECRET_12345')
         ->and($delivery->last_error_message)->toContain('[REDACTED]');
 });
+
+test('production never counts simulated alerts as delivered', function (MessageChannel $channel): void {
+    $delivery = MessageDelivery::factory()->create(['channel' => $channel, 'status' => MessageDeliveryStatus::Pending]);
+    app()->detectEnvironment(fn () => 'production');
+    (new SendMessageDeliveryJob($delivery->id))->handle($this->waSender, $this->mailer);
+    expect($delivery->refresh()->status)->toBe(MessageDeliveryStatus::Failed)
+        ->and($delivery->sent_at)->toBeNull();
+})->with([MessageChannel::Email, MessageChannel::WhatsApp]);
